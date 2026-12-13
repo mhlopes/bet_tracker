@@ -56,12 +56,12 @@ $title = 'Nova senha';
 require __DIR__ . '/partials/auth_head.php';
 ?>
 <?php if (!$reset): ?>
-    <h1 class="auth-title">Link<br><em>expirado.</em></h1>
+    <h1 class="auth-title">Link expirado</h1>
     <p class="auth-sub">Este link é inválido, já foi usado ou passou de 60 minutos. Peça um novo.</p>
     <a class="btn btn-primary btn-block" href="forgot.php">Pedir novo link</a>
     <p class="auth-foot"><a href="login.php">Voltar para o login</a></p>
 <?php else: ?>
-    <h1 class="auth-title">Crie uma<br><em>nova senha.</em></h1>
+    <h1 class="auth-title">Nova senha</h1>
     <p class="auth-sub">Conta: <strong><?= htmlspecialchars($reset['email']) ?></strong></p>
 
     <?php if ($error): ?>

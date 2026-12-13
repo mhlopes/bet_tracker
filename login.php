@@ -68,8 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $title = 'Entrar';
 require __DIR__ . '/partials/auth_head.php';
 ?>
-    <h1 class="auth-title">Bem-vindo<br><em>de volta.</em></h1>
-    <p class="auth-sub">Entre para ver sua banca e seus resultados.</p>
+    <h1 class="auth-title">Entrar</h1>
 
     <?php if ($notice): ?>
         <div class="alert alert-success" role="status"><?= htmlspecialchars($notice) ?></div>
@@ -101,5 +100,5 @@ require __DIR__ . '/partials/auth_head.php';
         <button type="submit" class="btn btn-primary btn-block">Entrar</button>
     </form>
 
-    <p class="auth-foot">Ainda não tem conta? <a href="register.php">Criar conta grátis</a></p>
+    <p class="auth-foot">Ainda não tem conta? <a href="register.php">Criar conta</a></p>
 <?php require __DIR__ . '/partials/auth_foot.php'; ?>

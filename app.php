@@ -14,8 +14,8 @@ require __DIR__ . '/partials/doc_head.php';
 ?>
         <div class="install-hero">
             <img src="assets/icon-192.png" alt="" class="install-icon" width="96" height="96">
-            <h1 class="doc-title">BetTracker<br><em>no seu celular.</em></h1>
-            <p class="doc-meta">Grátis, sem loja de aplicativos. Abre em tela cheia, com ícone na tela inicial, e se atualiza sozinho.</p>
+            <h1 class="doc-title">Instalar o BetTracker</h1>
+            <p class="doc-meta">Disponível para Android, iPhone e computador, sem loja de aplicativos.</p>
 
             <!-- install.js mostra o bloco certo para o aparelho -->
             <div data-install="prompt" hidden>

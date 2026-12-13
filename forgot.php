@@ -52,13 +52,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $title = 'Recuperar senha';
 require __DIR__ . '/partials/auth_head.php';
 ?>
-    <h1 class="auth-title">Esqueceu<br><em>a senha?</em></h1>
+    <h1 class="auth-title">Recuperar senha</h1>
 
     <?php if ($sent): ?>
         <p class="auth-sub">Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por <?= RESET_TTL_MIN ?> minutos.</p>
         <div class="alert alert-success" role="status">Confira sua caixa de entrada e a pasta de spam.</div>
     <?php else: ?>
-        <p class="auth-sub">Informe o e-mail da conta. Enviaremos um link para você criar uma nova senha.</p>
+        <p class="auth-sub">Informe o e-mail da conta para receber um link de redefinição.</p>
 
         <?php if ($error): ?>
             <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
@@ -75,5 +75,5 @@ require __DIR__ . '/partials/auth_head.php';
         </form>
     <?php endif; ?>
 
-    <p class="auth-foot">Lembrou? <a href="login.php">Voltar para o login</a></p>
+    <p class="auth-foot"><a href="login.php">Voltar para o login</a></p>
 <?php require __DIR__ . '/partials/auth_foot.php'; ?>

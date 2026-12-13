@@ -88,7 +88,6 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             <header class="head">
                 <div>
                     <h1>Painel</h1>
-                    <p id="greeting">&nbsp;</p>
                 </div>
                 <div class="head-actions">
                     <button class="btn btn-primary head-new" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
@@ -96,7 +95,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             </header>
 
             <?php if (isset($_GET['welcome'])): ?>
-            <div class="alert alert-success banner" role="status">Conta criada. Bem-vindo, <?= $e($user['nome']) ?>! Registre sua primeira aposta.</div>
+            <div class="alert alert-success banner" role="status">Conta criada.</div>
             <?php endif; ?>
             <?php if (isset($_GET['senha'])): ?>
             <div class="alert alert-success banner" role="status">Senha redefinida. Outras sessões abertas da sua conta foram encerradas.</div>
@@ -208,7 +207,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
         <!-- ── ANÁLISE ────────────────────────────────────── -->
         <section id="page-analise" class="page reveal" hidden>
             <header class="head">
-                <div><h1>Análise</h1><p>Onde você ganha e onde você perde.</p></div>
+                <div><h1>Análise</h1></div>
                 <div class="filters" id="analysis-filters">
                     <input type="date" class="input" name="date_from" aria-label="Data inicial">
                     <input type="date" class="input" name="date_to" aria-label="Data final">
@@ -384,7 +383,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
 
             <div class="card">
                 <div class="card-head"><h2 class="card-title">App no celular</h2></div>
-                <p class="card-text">Instale o BetTracker na tela inicial do Android ou do iPhone: abre em tela cheia, como um aplicativo.</p>
+                <p class="card-text">Instale o BetTracker na tela inicial do Android ou do iPhone.</p>
                 <div class="card-foot">
                     <a class="btn btn-ghost" href="termos.php">Termos e privacidade</a>
                     <a class="btn btn-primary" href="app.php"><?= $icon('download') ?>Baixar o app</a>

@@ -95,8 +95,7 @@ $contato = config('CONTACT_EMAIL') ?: config('MAIL_FROM');
 $title = 'Criar conta';
 require __DIR__ . '/partials/auth_head.php';
 ?>
-    <h1 class="auth-title">Cada aposta,<br><em>registrada.</em></h1>
-    <p class="auth-sub">Crie sua conta e acompanhe banca, ROI e resultados.</p>
+    <h1 class="auth-title">Criar conta</h1>
 
     <?php if (isset($errors['form'])): ?>
         <div class="alert alert-error" role="alert"><?= htmlspecialchars($errors['form']) ?></div>

@@ -40,7 +40,7 @@ function sendEmailConfirmation(PDO $pdo, int $uid, string $nome, string $email, 
 
     $intro = $isChange
         ? "Você pediu para trocar o e-mail da sua conta no BetTracker para este endereço."
-        : "Bem-vindo ao BetTracker! Confirme que este e-mail é seu.";
+        : "Confirme este endereço para concluir o cadastro no BetTracker.";
     return sendMail($email, $isChange ? 'Confirme seu novo e-mail — BetTracker' : 'Confirme seu e-mail — BetTracker',
         "Olá, " . firstName($nome) . ".\n\n$intro\n\n"
         . "Abra o link abaixo (válido por " . EMAIL_TOKEN_TTL_HOURS . " horas):\n\n$link\n\n"

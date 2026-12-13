@@ -37,11 +37,11 @@ $title = 'Confirmação de e-mail';
 require __DIR__ . '/partials/auth_head.php';
 ?>
 <?php if ($ok): ?>
-    <h1 class="auth-title">E-mail<br><em>confirmado.</em></h1>
-    <p class="auth-sub">Tudo certo: <strong><?= htmlspecialchars($t['email']) ?></strong> agora é o e-mail da sua conta.</p>
+    <h1 class="auth-title">E-mail confirmado</h1>
+    <p class="auth-sub"><strong><?= htmlspecialchars($t['email']) ?></strong> agora é o e-mail da sua conta.</p>
     <a class="btn btn-primary btn-block" href="<?= isAuthenticated() ? 'index.php' : 'login.php' ?>">Continuar</a>
 <?php else: ?>
-    <h1 class="auth-title">Link<br><em>inválido.</em></h1>
+    <h1 class="auth-title">Link inválido</h1>
     <p class="auth-sub"><?= htmlspecialchars($error) ?> Você pode pedir um novo link no seu perfil.</p>
     <a class="btn btn-primary btn-block" href="<?= isAuthenticated() ? 'index.php#perfil' : 'login.php' ?>">Continuar</a>
 <?php endif; ?>

@@ -137,9 +137,6 @@ async function loadStats() {
         App.unit = num(s.unidade);
         const g = s.global;
 
-        const h = new Date().getHours();
-        $('#greeting').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${s.user.nome.split(' ')[0]}.`;
-
         // 1º nível: banca, lucro e ROI
         $('#banca').textContent = money(bancaAtual(s));
         $('#hero-profit').textContent = signed(g.total_profit);

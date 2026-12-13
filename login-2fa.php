@@ -77,7 +77,7 @@ $masked = preg_replace('/^(.{1,2})[^@]*/', '$1***', $pending['email']);
 $title = 'Verificação em duas etapas';
 require __DIR__ . '/partials/auth_head.php';
 ?>
-    <h1 class="auth-title">Confira seu<br><em>e-mail.</em></h1>
+    <h1 class="auth-title">Código de verificação</h1>
     <p class="auth-sub">Enviamos um código de 6 dígitos para <strong><?= htmlspecialchars($masked) ?></strong>. Ele vale por <?= LOGIN_CODE_TTL_MIN ?> minutos.</p>
 
     <?php if ($notice): ?>
