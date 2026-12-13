@@ -392,3 +392,109 @@ dialog::backdrop { background: rgba(8, 7, 6, .72); backdrop-filter: blur(4px); }
     .toasts { bottom: 84px; left: 16px; right: 16px; }
     .dlg-body, .field-row { grid-template-columns: 1fr; }
 }
+
+/* ── Recursos v2: pendentes, categorias, múltiplas, análise, segurança ── */
+:root { --cash: #8ab4f8; --cash-bg: rgba(138, 180, 248, .10); --pend-bg: rgba(242, 237, 228, .06); }
+
+.tag-pending { color: var(--ink-2); background: var(--pend-bg); }
+.tag-pending::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.tag-cashout { color: var(--cash); background: var(--cash-bg); }
+
+.alert-warn { background: var(--void-bg); border-color: rgba(233, 185, 73, .3); color: var(--void); }
+.banner .btn { margin-left: auto; flex-shrink: 0; }
+.banner > span { flex: 1; min-width: 0; }
+
+.badge { font: 500 .66rem var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: var(--ink-3); border: 1px solid var(--line-2); margin-left: 6px; vertical-align: 1px; }
+.badge:empty { display: none; }
+.badge.ok   { color: var(--up); border-color: rgba(163, 230, 107, .35); }
+.badge.warn { color: var(--void); border-color: rgba(233, 185, 73, .35); }
+
+.card-text { color: var(--ink-2); font-size: .88rem; line-height: 1.55; }
+.danger-text { color: var(--down); }
+.danger-text:hover { background: var(--down-bg); }
+.card-foot { gap: 8px; flex-wrap: wrap; }
+
+/* Pendentes: resolver em um clique */
+.resolve { display: inline-flex; gap: 6px; align-items: center; }
+.res-win, .res-loss { height: 28px; padding: 0 10px; font-size: .76rem; font-weight: 600; border: 1px solid; }
+.res-win  { color: var(--up);   border-color: rgba(163, 230, 107, .35); background: var(--up-bg); }
+.res-loss { color: var(--down); border-color: rgba(255, 111, 82, .35);  background: var(--down-bg); }
+.res-win:hover  { background: rgba(163, 230, 107, .2); }
+.res-loss:hover { background: rgba(255, 111, 82, .2); }
+
+td.event .multi { display: inline-flex; color: var(--accent); margin-right: 6px; vertical-align: -2px; }
+td.event small + small { margin-top: 4px; }
+
+/* Filtros */
+.search { position: relative; display: inline-flex; align-items: center; }
+.search .icon { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
+.search .input { padding-left: 32px; min-width: 220px; }
+.csv-hint { margin-top: 12px; line-height: 1.6; }
+.csv-hint code, .secret { font: .78rem var(--mono); color: var(--ink-2); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+/* Abas */
+.tabs { display: flex; gap: 2px; flex-wrap: wrap; padding: 3px; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: var(--r); }
+.tabs button { border: 0; background: none; color: var(--ink-3); font: 500 .8rem var(--sans); padding: 6px 11px; border-radius: 7px; cursor: pointer; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { background: var(--surface-3); color: var(--ink); }
+
+/* Tabela de desempenho com barra relativa */
+.breakdown .bar-col { width: 22%; min-width: 90px; }
+.bar { display: block; height: 6px; border-radius: 3px; width: 0; background: var(--ink-3); transition: width .5s var(--ease); }
+.bar.up   { background: var(--up); }
+.bar.down { background: var(--down); }
+
+/* Calendário (heatmap) */
+.heatmap-wrap { overflow-x: auto; padding-bottom: 4px; }
+.heatmap { display: grid; grid-template-rows: repeat(7, 12px); grid-auto-flow: column; grid-auto-columns: 12px; gap: 3px; width: max-content; }
+.heatmap i, .heat-legend i { display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--surface-2); }
+.heatmap i.l0  { background: var(--surface-3); }
+.heatmap i.l1, .heat-legend .l2  { background: rgba(163, 230, 107, .3); }
+.heatmap i.l2  { background: rgba(163, 230, 107, .5); }
+.heatmap i.l3  { background: rgba(163, 230, 107, .75); }
+.heatmap i.l4, .heat-legend .l4  { background: var(--up); }
+.heatmap i.l-1, .heat-legend .l-2 { background: rgba(255, 111, 82, .3); }
+.heatmap i.l-2 { background: rgba(255, 111, 82, .5); }
+.heatmap i.l-3 { background: rgba(255, 111, 82, .75); }
+.heatmap i.l-4, .heat-legend .l-4 { background: var(--down); }
+.heat-legend .l0 { background: var(--surface-3); }
+.heat-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 12px; font-size: .72rem; color: var(--ink-3); }
+.heat-legend span { margin: 0 4px; }
+
+/* Formulário de aposta: múltipla e unidades */
+.selections { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.sel-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.sel-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) 84px 32px; gap: 6px; align-items: center; }
+.sel-row .input { height: 38px; font-size: .84rem; }
+.unit-picks { display: flex; gap: 4px; flex-wrap: wrap; }
+.unit-picks .chip { background: none; cursor: pointer; }
+.unit-picks .chip:hover { color: var(--accent); border-color: var(--accent); }
+dialog#bet-dialog { width: min(600px, calc(100vw - 32px)); }
+
+/* Segurança */
+.dlg-body.single { grid-template-columns: 1fr; }
+.code-input { font: 500 1.3rem var(--mono) !important; letter-spacing: .3em; text-align: center; }
+.qr { width: 196px; height: 196px; margin: 4px auto; border-radius: var(--r); overflow: hidden; background: #fff; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.secret { display: block; text-align: center; padding: 8px; font-size: .86rem; letter-spacing: .06em; user-select: all; }
+.recovery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 14px 18px 14px 36px; background: var(--surface-2); border-radius: var(--r); font-size: .95rem; }
+
+.toast { white-space: pre-line; }
+
+@media (max-width: 860px) {
+    .search .input { min-width: 0; width: 100%; }
+    .search { flex: 1 1 100%; }
+    .sel-row { grid-template-columns: minmax(0, 1fr) 84px 32px; }
+    .sel-row [data-sel="market"] { grid-column: 1 / -1; grid-row: 2; }
+    .banner { flex-wrap: wrap; }
+    /* Pendentes viram cartões: botões de resolver sempre visíveis */
+    #pending-card thead { display: none; }
+    #pending-card table, #pending-card tbody { display: block; }
+    #pending-card tr { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 6px 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+    #pending-card tr:last-child { border-bottom: 0; }
+    #pending-card td { padding: 0 !important; border: 0 !important; text-align: left; }
+    #pending-card td.event { grid-column: 1 / -1; order: -1; max-width: none; }
+    #pending-card td.actions { grid-column: 1 / -1; width: auto; text-align: left; }
+    #pending-card .resolve .btn { flex: 1; }
+    #pending-card .resolve { display: flex; }
+}
