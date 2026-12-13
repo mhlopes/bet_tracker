@@ -2,6 +2,8 @@
 -- 003 — 2FA passa do aplicativo autenticador para código por e-mail;
 --       registro do aceite dos Termos de Uso e da Política de Privacidade (LGPD)
 -- Rode UMA vez em cada banco já existente (local e InfinityFree, via phpMyAdmin).
+-- Pode rodar ANTES de publicar o código novo: só acrescenta colunas, o código antigo continua funcionando.
+-- Depois de publicar, rode a 004.
 -- ============================================================
 
 ALTER TABLE usuarios
@@ -13,8 +15,3 @@ ALTER TABLE usuarios
 
 -- Quem tinha o aplicativo ativado continua com duas etapas, agora por e-mail
 UPDATE usuarios SET twofa_email = 1 WHERE totp_secret IS NOT NULL;
-
-ALTER TABLE usuarios
-    DROP COLUMN totp_secret,
-    DROP COLUMN totp_last_step,
-    DROP COLUMN totp_recovery;
