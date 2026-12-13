@@ -17,6 +17,7 @@ const DUMMY_HASH = '$argon2id$v=19$m=65536,t=4,p=1$RGxuU2ZXMjhQbWNCcUs3UA$UPzQUU
 
 
 $error = '';
+$notice = isset($_GET['reset']) ? 'Senha redefinida. Entre com a nova senha e o código do seu aplicativo.' : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string)($_POST['email'] ?? ''));
@@ -32,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Formato de e-mail inválido.';
     } else {
         $pdo  = Database::getInstance();
-        $stmt = $pdo->prepare('SELECT id, nome, email, senha_hash, avatar FROM usuarios WHERE email = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id, nome, email, senha_hash, avatar, email_verified_at, totp_secret FROM usuarios WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
@@ -44,6 +45,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (password_needs_rehash($user['senha_hash'], PASSWORD_ARGON2ID)) {
                 $user['senha_hash'] = password_hash($senha, PASSWORD_ARGON2ID);
                 $pdo->prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?')->execute([$user['senha_hash'], $user['id']]);
+            }
+            if ($user['totp_secret']) {
+                // Senha certa, mas a sessão só é aberta depois do código do aplicativo
+                session_regenerate_id(true);
+                $_SESSION['2fa_pending'] = ['id' => (int)$user['id'], 'at' => time(), 'tries' => 0];
+                header('Location: login-2fa.php');
+                exit;
             }
             loginUser($user);
             header('Location: index.php');
@@ -61,6 +69,9 @@ require __DIR__ . '/partials/auth_head.php';
     <h1 class="auth-title">Bem-vindo<br><em>de volta.</em></h1>
     <p class="auth-sub">Entre para ver sua banca e seus resultados.</p>
 
+    <?php if ($notice): ?>
+        <div class="alert alert-success" role="status"><?= htmlspecialchars($notice) ?></div>
+    <?php endif; ?>
     <?php if ($error): ?>
         <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>

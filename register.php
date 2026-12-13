@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/auth.php';
-require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/config/account.php';
 
 requireGuest();
 
@@ -60,7 +60,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors['email'] = 'Este e-mail já está cadastrado.';
         }
         if (!$errors) {
-            loginUser(['id' => $pdo->lastInsertId(), 'nome' => $nome, 'email' => $email, 'senha_hash' => $hash]);
+            $uid = (int)$pdo->lastInsertId();
+            sendEmailConfirmation($pdo, $uid, $nome, $email, false);
+            loginUser(['id' => $uid, 'nome' => $nome, 'email' => $email, 'senha_hash' => $hash, 'email_verified_at' => null]);
             header('Location: index.php?welcome=1');
             exit;
         }

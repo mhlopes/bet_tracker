@@ -27,7 +27,8 @@ function sendMail(string $to, string $subject, string $body): bool
         rtrim(chunk_split(base64_encode($body))),
     ]);
 
-    $host = config('SMTP_HOST');
+    // storage/test-mode existe só enquanto tests/run.php roda: nada sai para o SMTP real
+    $host = is_file(__DIR__ . '/../storage/test-mode') ? '' : config('SMTP_HOST');
     if ($host === '') {
         $dir = dirname(__DIR__) . '/storage';
         if (!is_dir($dir)) mkdir($dir, 0700, true);

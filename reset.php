@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/auth.php';
+require_once __DIR__ . '/config/account.php';
 
 $token = (string)($_POST['token'] ?? $_GET['token'] ?? '');
 $pdo   = Database::getInstance();
@@ -13,7 +14,7 @@ $reset = false;
 
 if (preg_match('/^[a-f0-9]{64}$/', $token)) {
     $stmt = $pdo->prepare(
-        'SELECT r.id AS reset_id, u.id, u.nome, u.email, u.avatar
+        'SELECT r.id AS reset_id, u.id, u.nome, u.email, u.avatar, u.email_verified_at, u.totp_secret
          FROM password_resets r JOIN usuarios u ON u.id = r.usuario_id
          WHERE r.token_hash = ? AND r.expires_at > NOW()'
     );
@@ -39,9 +40,18 @@ if ($reset && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?')->execute([$hash, $reset['id']]);
         // Uso único: apaga este e qualquer outro link pendente da conta
         $pdo->prepare('DELETE FROM password_resets WHERE usuario_id = ?')->execute([$reset['id']]);
+        $pdo->prepare('DELETE FROM email_tokens WHERE usuario_id = ?')->execute([$reset['id']]); // cancela troca de e-mail pendente
         $pdo->commit();
 
         clearAttempts('login');
+        notifyPasswordChanged($reset['email'], $reset['nome']);
+        // Com 2FA ativo, o link do e-mail não basta para entrar: precisa do código do aplicativo
+        if ($reset['totp_secret']) {
+            $_SESSION = ['csrf' => bin2hex(random_bytes(32))];
+            session_regenerate_id(true);
+            header('Location: login.php?reset=1');
+            exit;
+        }
         loginUser([...$reset, 'senha_hash' => $hash]); // sessões antigas caem pela troca de senha (pwd_sig)
         header('Location: index.php?senha=1');
         exit;

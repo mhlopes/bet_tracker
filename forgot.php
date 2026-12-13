@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/auth.php';
-require_once __DIR__ . '/config/mailer.php';
+require_once __DIR__ . '/config/account.php';
 
 requireGuest();
 
@@ -30,23 +30,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt = $pdo->prepare('SELECT id, nome, email FROM usuarios WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
-        $base = rtrim(config('APP_URL'), '/');
-
-        if ($user && $base === '') {
-            error_log('[bet-tracker] APP_URL não configurado: link de redefinição não enviado');
-        } elseif ($user) {
+        if ($user && appUrl('reset.php')) {
             $token = bin2hex(random_bytes(32));
             $pdo->prepare('DELETE FROM password_resets WHERE usuario_id = ?')->execute([$user['id']]); // só o link mais novo vale
             $pdo->prepare('INSERT INTO password_resets (usuario_id, token_hash, expires_at)
                            VALUES (?, ?, NOW() + INTERVAL ' . RESET_TTL_MIN . ' MINUTE)')
                 ->execute([$user['id'], hash('sha256', $token)]);
 
-            $nome = html_entity_decode(explode(' ', $user['nome'])[0], ENT_QUOTES, 'UTF-8');
             sendMail($user['email'], 'Redefinir sua senha — BetTracker',
-                "Olá, $nome.\n\n"
+                "Olá, " . firstName($user['nome']) . ".\n\n"
                 . "Recebemos um pedido para redefinir a senha da sua conta no BetTracker.\n"
                 . "Abra o link abaixo para criar uma nova senha (válido por " . RESET_TTL_MIN . " minutos, uso único):\n\n"
-                . "$base/reset.php?token=$token\n\n"
+                . appUrl("reset.php?token=$token") . "\n\n"
                 . "Se não foi você, ignore este e-mail: sua senha continua a mesma.\n");
         }
         // Mesma resposta exista ou não a conta: não revela quem é cliente

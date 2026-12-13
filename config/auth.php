@@ -70,7 +70,10 @@ function appBasePath(): string
 // shortcut: contador por IP em arquivo temporário; trocar por tabela/Redis se rodar em mais de um servidor
 function attemptsFile(string $bucket): string
 {
-    return sys_get_temp_dir() . "/bt_{$bucket}_" . sha1($_SERVER['REMOTE_ADDR'] ?? '') . '.json';
+    // Dentro do projeto (storage/ é bloqueado na web): não depende da pasta temporária compartilhada do servidor
+    $dir = __DIR__ . '/../storage/throttle';
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    return "$dir/{$bucket}_" . sha1($_SERVER['REMOTE_ADDR'] ?? '') . '.json';
 }
 
 function recentAttempts(string $bucket, int $window): array
@@ -118,6 +121,7 @@ function currentUser(): array
         'nome'   => $_SESSION['user_nome']  ?? '',
         'email'  => $_SESSION['user_email'] ?? '',
         'avatar' => avatarUrl($_SESSION['user_avatar'] ?? null),
+        'verified' => (bool)($_SESSION['user_verified'] ?? false),
     ];
 }
 
@@ -153,13 +157,16 @@ function csrfValid(?string $token): bool
 function requireAuth(): void
 {
     if (isAuthenticated()) {
-        $stmt = Database::getInstance()->prepare('SELECT senha_hash FROM usuarios WHERE id = ?');
+        $stmt = Database::getInstance()->prepare(
+            'SELECT id, nome, email, senha_hash, avatar, email_verified_at FROM usuarios WHERE id = ?');
         $stmt->execute([currentUserId()]);
-        $hash = $stmt->fetchColumn();
+        $u = $stmt->fetch();
         // Senha trocada em outro lugar (ex.: recuperação) ou conta removida → esta sessão não vale mais
-        if (!$hash || !hash_equals($_SESSION['pwd_sig'] ?? '', pwdSig($hash))) {
+        if (!$u || !hash_equals($_SESSION['pwd_sig'] ?? '', pwdSig($u['senha_hash']))) {
             $_SESSION = [];
             session_regenerate_id(true);
+        } else {
+            syncSessionUser($u); // nome/e-mail/foto alterados em outra aba ou aparelho
         }
     }
     if (!isAuthenticated()) {
@@ -192,12 +199,19 @@ function requireGuest(): void
 function loginUser(array $u): void
 {
     session_regenerate_id(true); // anti session-fixation
-    $_SESSION['user_id']     = (int)$u['id'];
-    $_SESSION['user_nome']   = html_entity_decode($u['nome'], ENT_QUOTES, 'UTF-8'); // contas antigas gravavam nome com entidades
-    $_SESSION['user_email']  = $u['email'];
-    $_SESSION['user_avatar'] = $u['avatar'] ?? null;
-    $_SESSION['pwd_sig']     = pwdSig($u['senha_hash']);
-    $_SESSION['csrf']        = bin2hex(random_bytes(32));
+    $_SESSION['user_id'] = (int)$u['id'];
+    $_SESSION['pwd_sig'] = pwdSig($u['senha_hash']);
+    $_SESSION['csrf']    = bin2hex(random_bytes(32));
+    unset($_SESSION['2fa_pending']);
+    syncSessionUser($u);
+}
+
+function syncSessionUser(array $u): void
+{
+    $_SESSION['user_nome']     = html_entity_decode($u['nome'], ENT_QUOTES, 'UTF-8'); // contas antigas gravavam nome com entidades
+    $_SESSION['user_email']    = $u['email'];
+    $_SESSION['user_avatar']   = $u['avatar'] ?? null;
+    $_SESSION['user_verified'] = !empty($u['email_verified_at']);
 }
 
 // Valida data YYYY-MM-DD real (rejeita 2024-02-31)
