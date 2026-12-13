@@ -1,0 +1,4 @@
+config/env.php
+storage/
+uploads/avatars/
+node_modules/

@@ -1,0 +1,8 @@
+# Só imagens .webp geradas pelo servidor ficam aqui: qualquer outro arquivo (ex.: .php) é bloqueado
+Options -Indexes
+<FilesMatch "^(?!.*\.webp$)">
+    Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options nosniff
+</IfModule>

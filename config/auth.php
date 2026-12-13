@@ -1,0 +1,222 @@
+<?php
+// ============================================================
+// config/auth.php — Sessão, cabeçalhos de segurança, CSRF e guardas de rota.
+// Inclua no topo de toda página/API: require_once __DIR__ . '/../config/auth.php';
+// ============================================================
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/database.php';
+
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+const SESSION_IDLE_SECONDS = 7200; // 2h sem atividade → logout
+
+if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');      // rejeita IDs de sessão não emitidos pelo servidor
+    ini_set('session.use_only_cookies', '1');
+    // Nome e path próprios: sem isso o PHPSESSID (path=/) é o MESMO arquivo de sessão
+    // de qualquer outro app no domínio, que passa a ler/gravar user_id, e-mail e CSRF daqui.
+    session_name('bettracker_sid');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => appBasePath(),
+        'secure'   => isHttps(),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
+
+// Expira sessão ociosa
+if (!empty($_SESSION['user_id']) && time() - ($_SESSION['last_seen'] ?? 0) > SESSION_IDLE_SECONDS) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+}
+$_SESSION['last_seen'] = time();
+
+if (empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+
+// ── Cabeçalhos de segurança (todas as respostas) ────────────
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: same-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Cache-Control: no-store'); // páginas e APIs trazem dados do usuário: nada de cache compartilhado
+if (isApiRequest()) {
+    header('Content-Type: application/json; charset=UTF-8');
+    // Nunca vaza detalhes de exceção (SQL, paths) para o cliente
+    set_exception_handler(function (Throwable $e): void {
+        error_log('[bet-tracker] ' . $e);
+        http_response_code(500);
+        echo json_encode(['error' => 'Erro interno. Tente novamente.']);
+    });
+} else {
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
+        . "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+        . "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+}
+
+// Pasta pública do app ("/bet-tracker-mod/" local, "/" na hospedagem), vista de qualquer script dele
+function appBasePath(): string
+{
+    $dir = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'));
+    return rtrim(preg_replace('#/(api|partials)$#', '', $dir), '/') . '/';
+}
+
+// shortcut: contador por IP em arquivo temporário; trocar por tabela/Redis se rodar em mais de um servidor
+function attemptsFile(string $bucket): string
+{
+    return sys_get_temp_dir() . "/bt_{$bucket}_" . sha1($_SERVER['REMOTE_ADDR'] ?? '') . '.json';
+}
+
+function recentAttempts(string $bucket, int $window): array
+{
+    $list = json_decode((string)@file_get_contents(attemptsFile($bucket)), true) ?: [];
+    return array_values(array_filter($list, fn($t) => is_int($t) && $t > time() - $window));
+}
+
+function recordAttempt(string $bucket, int $window): void
+{
+    $list = [...recentAttempts($bucket, $window), time()];
+    @file_put_contents(attemptsFile($bucket), json_encode($list), LOCK_EX);
+}
+
+function clearAttempts(string $bucket): void
+{
+    @unlink(attemptsFile($bucket));
+}
+
+function isHttps(): bool
+{
+    return ($_SERVER['HTTPS'] ?? '') === 'on'
+        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+}
+
+function isApiRequest(): bool
+{
+    return str_contains($_SERVER['SCRIPT_NAME'] ?? '', '/api/');
+}
+
+function isAuthenticated(): bool
+{
+    return !empty($_SESSION['user_id']) && !empty($_SESSION['user_email']);
+}
+
+function currentUserId(): int
+{
+    return (int)($_SESSION['user_id'] ?? 0);
+}
+
+function currentUser(): array
+{
+    return [
+        'id'     => (int)($_SESSION['user_id'] ?? 0),
+        'nome'   => $_SESSION['user_nome']  ?? '',
+        'email'  => $_SESSION['user_email'] ?? '',
+        'avatar' => avatarUrl($_SESSION['user_avatar'] ?? null),
+    ];
+}
+
+function avatarUrl(?string $file): ?string
+{
+    return $file ? 'uploads/avatars/' . rawurlencode(basename($file)) : null;
+}
+
+// Assinatura da senha atual guardada na sessão: se a senha mudar, sessões antigas caem
+function pwdSig(string $senhaHash): string
+{
+    return hash('sha256', $senhaHash);
+}
+
+// Regra única de senha forte (cadastro, recuperação, perfil). null = ok
+function passwordError(string $senha): ?string
+{
+    if (mb_strlen($senha) < 8 || strlen($senha) > 256) return 'A senha deve ter de 8 a 256 caracteres.';
+    if (!preg_match('/[A-Z]/', $senha) || !preg_match('/\d/', $senha)) return 'Use ao menos 1 letra maiúscula e 1 número.';
+    return null;
+}
+
+function csrfToken(): string
+{
+    return $_SESSION['csrf'];
+}
+
+function csrfValid(?string $token): bool
+{
+    return is_string($token) && hash_equals($_SESSION['csrf'], $token);
+}
+
+function requireAuth(): void
+{
+    if (isAuthenticated()) {
+        $stmt = Database::getInstance()->prepare('SELECT senha_hash FROM usuarios WHERE id = ?');
+        $stmt->execute([currentUserId()]);
+        $hash = $stmt->fetchColumn();
+        // Senha trocada em outro lugar (ex.: recuperação) ou conta removida → esta sessão não vale mais
+        if (!$hash || !hash_equals($_SESSION['pwd_sig'] ?? '', pwdSig($hash))) {
+            $_SESSION = [];
+            session_regenerate_id(true);
+        }
+    }
+    if (!isAuthenticated()) {
+        if (isApiRequest()) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Não autorizado. Faça login.']);
+            exit;
+        }
+        header('Location: login.php');
+        exit;
+    }
+    // Toda requisição que altera dados precisa do token CSRF no cabeçalho
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if (!in_array($method, ['GET', 'HEAD'], true) && !csrfValid($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Sessão expirada. Recarregue a página.']);
+        exit;
+    }
+}
+
+function requireGuest(): void
+{
+    if (isAuthenticated()) {
+        header('Location: index.php');
+        exit;
+    }
+}
+
+// $u: linha de `usuarios` (id, nome, email, senha_hash, avatar)
+function loginUser(array $u): void
+{
+    session_regenerate_id(true); // anti session-fixation
+    $_SESSION['user_id']     = (int)$u['id'];
+    $_SESSION['user_nome']   = html_entity_decode($u['nome'], ENT_QUOTES, 'UTF-8'); // contas antigas gravavam nome com entidades
+    $_SESSION['user_email']  = $u['email'];
+    $_SESSION['user_avatar'] = $u['avatar'] ?? null;
+    $_SESSION['pwd_sig']     = pwdSig($u['senha_hash']);
+    $_SESSION['csrf']        = bin2hex(random_bytes(32));
+}
+
+// Valida data YYYY-MM-DD real (rejeita 2024-02-31)
+function validDate(mixed $d): bool
+{
+    return is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)
+        && checkdate((int)substr($d, 5, 2), (int)substr($d, 8, 2), (int)substr($d, 0, 4));
+}
+
+function respond(mixed $data, int $code = 200): never
+{
+    http_response_code($code);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function jsonBody(): array
+{
+    $body = json_decode(file_get_contents('php://input') ?: '', true);
+    if (!is_array($body)) respond(['error' => 'JSON inválido.'], 400);
+    return $body;
+}

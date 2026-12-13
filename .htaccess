@@ -1,0 +1,7 @@
+Options -Indexes
+
+# Bloqueia acesso direto a config/, storage/, migrations/, dumps SQL e arquivos ocultos
+RedirectMatch 404 ^.*/(config|partials|storage|migrations|tools)/.*$
+<FilesMatch "\.(sql|md|log|ini|bak)$|^\.">
+    Require all denied
+</FilesMatch>
