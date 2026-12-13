@@ -8,7 +8,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/mailer.php';
 
 const EMAIL_TOKEN_TTL_HOURS = 48;
-const TERMS_VERSION = '2026-12-13'; // mude a data ao alterar termos.php: o cadastro grava qual versão foi aceita
+const TERMS_VERSION = '1.1 (13/12/2026)'; // mude ao alterar partials/terms_body.php: o cadastro grava qual versão foi aceita (máx. 20 caracteres)
 
 // Link absoluto a partir do APP_URL configurado (nunca do Host da requisição). null = não configurado.
 function appUrl(string $path): ?string

@@ -91,6 +91,7 @@ function invalidAttr(array $errors, string $key): string
     return isset($errors[$key]) ? 'aria-invalid="true" aria-describedby="err-' . $key . '"' : '';
 }
 
+$contato = config('CONTACT_EMAIL') ?: config('MAIL_FROM');
 $title = 'Criar conta';
 require __DIR__ . '/partials/auth_head.php';
 ?>
@@ -140,16 +141,34 @@ require __DIR__ . '/partials/auth_head.php';
             <?= fieldError($errors, 'banca') ?>
         </div>
 
-        <div class="field">
-            <label class="check">
-                <input type="checkbox" name="termos" value="1" required <?= ($_POST['termos'] ?? '') === '1' ? 'checked' : '' ?> <?= invalidAttr($errors, 'termos') ?>>
-                <span>Tenho 18 anos ou mais e li e aceito os <a href="termos.php" target="_blank">Termos de Uso e a Política de Privacidade</a>, incluindo quais dados são coletados e para quê.</span>
+        <div class="consent<?= isset($errors['termos']) ? ' is-invalid' : '' ?>">
+            <input type="checkbox" id="termos" name="termos" value="1" required
+                   <?= ($_POST['termos'] ?? '') === '1' ? 'checked' : '' ?> <?= invalidAttr($errors, 'termos') ?>>
+            <label for="termos" class="consent-text">
+                <strong>Li e aceito os Termos de Uso e a Política de Privacidade</strong>
+                <span>Declaro ter 18 anos ou mais e estar ciente de quais dados são tratados e para quê.</span>
             </label>
-            <?= fieldError($errors, 'termos') ?>
+            <a href="termos.php" target="_blank" class="consent-read" data-open-terms>Ler os termos</a>
         </div>
+        <?= fieldError($errors, 'termos') ?>
 
         <button type="submit" class="btn btn-primary btn-block">Criar conta</button>
     </form>
 
     <p class="auth-foot">Já tem conta? <a href="login.php">Entrar</a></p>
+
+    <!-- Termos dentro do cadastro: lê sem sair do formulário e aceita com um toque -->
+    <dialog id="terms-dialog" class="terms-dialog" aria-labelledby="terms-dialog-title">
+        <div class="terms-dialog-head">
+            <span id="terms-dialog-title">Termos e privacidade</span>
+            <button type="button" class="btn btn-icon" data-close-terms aria-label="Fechar"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+        </div>
+        <div class="terms-dialog-body">
+            <?php require __DIR__ . '/partials/terms_body.php'; ?>
+        </div>
+        <div class="terms-dialog-foot">
+            <button type="button" class="btn btn-ghost" data-close-terms>Agora não</button>
+            <button type="button" class="btn btn-primary" data-accept-terms><svg class="icon"><use href="assets/icons.svg#check"/></svg>Li e aceito</button>
+        </div>
+    </dialog>
 <?php require __DIR__ . '/partials/auth_foot.php'; ?>

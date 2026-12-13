@@ -720,27 +720,95 @@ body { -webkit-tap-highlight-color: transparent; }
 .doc ul, .doc ol { padding-left: 20px; display: grid; gap: 8px; }
 .doc strong { color: var(--ink); font-weight: 500; }
 .doc a { color: var(--accent); text-underline-offset: 3px; }
-.doc-toc { display: flex; flex-wrap: wrap; gap: 8px; }
-.doc-toc a { padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; color: var(--ink-2); font-size: .82rem; text-decoration: none; }
-.doc-toc a:hover { color: var(--ink); border-color: var(--ink-3); }
-.doc-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-.doc-table th, .doc-table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
-.doc-table th { color: var(--ink-3); font-weight: 500; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; }
-.doc-table td:first-child { color: var(--ink); }
 .legal-links { padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); text-align: center; font-size: .82rem; color: var(--ink-3); }
 .legal-links a { color: var(--ink-2); text-underline-offset: 3px; }
 .legal-links a:hover { color: var(--accent); }
 .auth-panel > .legal-links { padding: 24px 0 0; text-align: left; }
+
+/* Aceite dos termos no cadastro: cartão clicável com caixa própria */
+.consent {
+    position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 4px 12px; align-items: start;
+    padding: 14px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface);
+    transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.consent:hover { border-color: var(--ink-3); }
+.consent:has(input:checked) { border-color: var(--accent); background: rgba(214, 255, 74, .05); }
+.consent:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(214, 255, 74, .2); }
+.consent.is-invalid:not(:has(input:checked)) { border-color: var(--down); }
+.consent input {
+    appearance: none; width: 24px; height: 24px; margin: 1px 0 0; border-radius: 7px; cursor: pointer;
+    border: 1.5px solid var(--ink-3); background: var(--surface-2) center / 15px no-repeat;
+    transition: background-color .15s, border-color .15s, transform .15s var(--ease);
+}
+.consent input:checked {
+    border-color: var(--accent); background-color: var(--accent); transform: scale(1.05);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f0e0c' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.consent input:focus-visible { outline: none; }
+.consent-text { display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.consent-text strong { font-size: .9rem; font-weight: 500; color: var(--ink); line-height: 1.35; }
+.consent-text span { font-size: .8rem; color: var(--ink-3); line-height: 1.45; }
+.consent-read { grid-column: 2; justify-self: start; margin-top: 6px; font-size: .82rem; font-weight: 500; color: var(--accent); text-underline-offset: 3px; }
+/* Criar conta fica apagado até aceitar (o servidor também confere) */
+.auth-form:has(.consent input:not(:checked)) [type=submit] { opacity: .45; }
+
+/* Documento formal dos termos */
+.terms-actions { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.terms-kicker { font: 500 .72rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.terms-title { font: 400 clamp(2rem, 5.5vw, 2.9rem)/1.05 var(--serif); letter-spacing: -.01em; margin-bottom: 10px; }
+.terms-version { font: .8rem var(--mono); color: var(--ink-3); padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.terms-summary { margin: 24px 0; padding: 18px 20px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+.terms-summary h2 { font: 500 .95rem var(--sans); margin-bottom: 4px; }
+.terms-summary > p { font-size: .8rem; color: var(--ink-3); margin-bottom: 10px; }
+.terms-preamble { text-align: justify; hyphens: auto; }
+.terms-preamble + .terms-preamble { margin-top: 12px; }
+.terms section { margin-top: 32px; scroll-margin-top: 80px; }
+.terms section h2 { font: 400 1.45rem/1.25 var(--serif); margin-bottom: 12px; }
+.terms section h2 span { display: block; font: 500 .7rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
+.terms p, .terms li, .terms td { color: var(--ink-2); line-height: 1.7; font-size: .93rem; }
+.terms section p + p, .terms section ol + p, .terms section table + p { margin-top: 10px; }
+.terms p b { font: 500 .85rem var(--mono); color: var(--ink); margin-right: 4px; }
+.terms strong { color: var(--ink); font-weight: 500; }
+.terms ul { padding-left: 20px; display: grid; gap: 6px; }
+.terms-alpha { list-style: lower-alpha; padding-left: 28px; margin-top: 8px; display: grid; gap: 4px; }
+.terms a { color: var(--accent); text-underline-offset: 3px; }
+.terms-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+.terms-table th, .terms-table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
+.terms-table th { color: var(--ink-3); font: 500 .72rem var(--sans); text-transform: uppercase; letter-spacing: .06em; }
+.terms-table th, .terms-table td { white-space: normal; } /* as tabelas do app não quebram linha; aqui precisa */
+.terms-table td:first-child { color: var(--ink); width: 26%; }
+.terms sup { font-size: .65em; vertical-align: .55em; line-height: 0; }
+.terms-closing { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); font-style: italic; }
 @media (max-width: 640px) {
-    .doc-table thead { display: none; }
-    .doc-table tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
-    .doc-table td { display: block; border: 0; padding: 2px 0; }
+    .terms-table thead { display: none; }
+    .terms-table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .terms-table td { display: block; border: 0; padding: 2px 0; white-space: normal; }
+    .terms-preamble { text-align: left; }
 }
 
-/* Aceite dos termos no cadastro */
-.field .check { font-weight: 400; display: flex; gap: 10px; align-items: flex-start; text-transform: none; letter-spacing: 0; font-size: .86rem; color: var(--ink-2); line-height: 1.5; cursor: pointer; }
-.field .check input { appearance: auto; padding: 0; width: 20px; height: 20px; min-height: 0; flex-shrink: 0; margin-top: 1px; accent-color: var(--accent); }
-.check a { color: var(--ink); text-underline-offset: 3px; }
+/* Janela dos termos no cadastro: cabeçalho e botões fixos, texto rola no meio */
+dialog.terms-dialog { width: min(720px, calc(100vw - 32px)); max-height: 88dvh; padding: 0; display: none; flex-direction: column; overflow: hidden; }
+dialog.terms-dialog[open] { display: flex; }
+.terms-dialog-head, .terms-dialog-foot { display: flex; align-items: center; gap: 10px; padding: 12px 16px 12px 20px; flex-shrink: 0; }
+.terms-dialog-head { justify-content: space-between; border-bottom: 1px solid var(--line); font-weight: 500; font-size: .92rem; }
+.terms-dialog-foot { justify-content: flex-end; border-top: 1px solid var(--line); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.terms-dialog-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 32px; }
+@media (max-width: 860px) {
+    dialog.terms-dialog { width: 100%; max-height: 92dvh; overflow: hidden; }
+    .terms-dialog-foot .btn { flex: 1; }
+}
+
+/* Impressão / PDF dos termos: fundo branco, sem cabeçalho do site */
+@media print {
+    body { background: #fff; color: #000; }
+    body::before, .doc-top, .terms-actions, .legal-links { display: none !important; }
+    .doc { max-width: none; padding: 0; animation: none; }
+    .terms p, .terms li, .terms td, .terms-version, .terms section h2 span, .terms-table th { color: #222 !important; }
+    .terms-title, .terms h2, .terms strong, .terms p b, .terms-table td:first-child { color: #000 !important; }
+    .terms-kicker, .terms a { color: #000 !important; }
+    .terms-summary { background: none; border-color: #999; }
+    .terms section { break-inside: avoid-page; }
+}
 
 /* Baixar o app */
 .btn-lg { height: 52px; padding: 0 24px; font-size: 1rem; border-radius: 999px; }
