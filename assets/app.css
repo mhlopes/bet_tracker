@@ -186,21 +186,24 @@ button, input, select { font: inherit; color: inherit; }
     display: flex; flex-direction: column; gap: 4px;
     padding: 24px 14px; border-right: 1px solid var(--line);
 }
-.rail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 10px; margin-bottom: 28px; }
-.rail-toggle .icon { transition: transform .2s; }
+.rail-head { position: relative; display: flex; align-items: center; height: 32px; padding: 0 0 0 10px; margin-bottom: 28px; }
+.rail-toggle { position: absolute; top: 0; right: 0; transition: right .3s var(--ease), background .15s, color .15s; }
+.rail-toggle .icon { transition: transform .3s var(--ease); }
 
-/* Barra recolhida (só no computador): fica só com os ícones, como a biblioteca do Spotify */
+/* Barra recolhida (só no computador): só os ícones, como a biblioteca do Spotify.
+   Os ícones não mudam de lugar: a barra encolhe por cima deles e os nomes só esmaecem. */
 @media (min-width: 861px) {
-    .app { transition: grid-template-columns .2s ease; }
+    .app { transition: grid-template-columns .3s var(--ease); }
     .app.rail-collapsed { grid-template-columns: 72px minmax(0, 1fr); }
-    .rail-collapsed .rail-head { flex-direction: column; padding: 0; }
+    .rail { overflow: hidden; }
+    .rail .brand, .nav-item span, .who-text { transition: opacity .2s var(--ease); white-space: nowrap; }
+    .rail-collapsed .brand, .rail-collapsed .nav-item span, .rail-collapsed .who-text { opacity: 0; pointer-events: none; }
+    .rail-collapsed .rail-head .brand { visibility: hidden; transition: opacity .2s var(--ease), visibility 0s .2s; }
+    .rail-collapsed .rail-toggle { right: 6px; } /* centro dos 44px úteis da barra recolhida */
     .rail-collapsed .rail-toggle .icon { transform: rotate(180deg); }
-    .rail-collapsed .nav-item, .rail-collapsed .who { justify-content: center; padding: 0; }
-    .rail-collapsed .who { padding: 6px 0; }
-    /* Escondido só da vista: leitores de tela continuam lendo o nome de cada item */
-    .rail-collapsed .brand-name, .rail-collapsed .nav-item span, .rail-collapsed .who-text {
-        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-    }
+    .nav-item, .who { overflow: hidden; }
+    /* O conteúdo fica centralizado e se reacomoda junto com a animação da coluna */
+    .main { margin-inline: auto; }
 }
 .nav-item {
     display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px;

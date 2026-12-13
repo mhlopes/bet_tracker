@@ -111,11 +111,13 @@ function asset(string $path): string
 
 // Manifesto do app instalável. Em produção vem do GitHub via jsDelivr: o InfinityFree responde a quem não é navegador
 // com uma página anti-robô, e o servidor do Google que monta o app Android recebia HTML ("não foi possível instalar").
+// Fixado num commit (cópia imutável, sem cache velho): ao mudar manifest.webmanifest, faça o commit e troque o hash aqui.
+const MANIFEST_COMMIT = '5218ba8';
 function manifestUrl(): string
 {
     return preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $_SERVER['HTTP_HOST'] ?? '')
         ? 'manifest.webmanifest'
-        : 'https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/manifest.webmanifest';
+        : 'https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@' . MANIFEST_COMMIT . '/manifest.webmanifest';
 }
 
 function isHttps(): bool
