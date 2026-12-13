@@ -65,7 +65,8 @@ if (isApiRequest()) {
 } else {
     header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
         . "style-src 'self'; font-src 'self'; "
-        . "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+        . "img-src 'self' data:; connect-src 'self'; manifest-src 'self' https://cdn.jsdelivr.net; "
+        . "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 }
 
 // Pasta pública do app ("/bet-tracker-mod/" local, "/" na hospedagem), vista de qualquer script dele
@@ -106,6 +107,15 @@ function clearAttempts(string $bucket): void
 function asset(string $path): string
 {
     return $path . '?v=' . @filemtime(__DIR__ . '/../' . $path);
+}
+
+// Manifesto do app instalável. Em produção vem do GitHub via jsDelivr: o InfinityFree responde a quem não é navegador
+// com uma página anti-robô, e o servidor do Google que monta o app Android recebia HTML ("não foi possível instalar").
+function manifestUrl(): string
+{
+    return preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $_SERVER['HTTP_HOST'] ?? '')
+        ? 'manifest.webmanifest'
+        : 'https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/manifest.webmanifest';
 }
 
 function isHttps(): bool

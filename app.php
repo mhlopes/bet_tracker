@@ -31,6 +31,7 @@ require __DIR__ . '/partials/doc_head.php';
                     <li>Abra <strong><?= htmlspecialchars($host) ?>/app.php</strong> no <strong>Chrome</strong>.</li>
                     <li>Toque em <strong>Instalar o app</strong> acima. Se o botão não aparecer, toque no menu <strong>⋮</strong> e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
                     <li>Confirme. O ícone aparece na tela inicial e na gaveta de apps.</li>
+                    <li>Se aparecer <strong>"Não foi possível instalar"</strong>, feche o Chrome, abra esta página de novo e repita. Se continuar, use o menu <strong>⋮</strong> → <strong>Adicionar à tela inicial</strong> → <strong>Criar atalho</strong>.</li>
                 </ol>
             </section>
             <section class="card" data-install-os="ios">

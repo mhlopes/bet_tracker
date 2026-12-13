@@ -3,15 +3,16 @@
   "short_name": "BetTracker",
   "description": "Controle de apostas, banca e resultados.",
   "lang": "pt-BR",
-  "id": "./",
-  "start_url": "index.php",
-  "scope": "./",
+  "id": "https://betracker.gt.tc/",
+  "start_url": "https://betracker.gt.tc/index.php",
+  "scope": "https://betracker.gt.tc/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0f0e0c",
   "theme_color": "#0f0e0c",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

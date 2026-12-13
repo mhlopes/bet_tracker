@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="BetTracker">
-    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="manifest" href="<?= manifestUrl() ?>">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <title><?= htmlspecialchars($title) ?> · BetTracker</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
