@@ -211,6 +211,8 @@ $opt = $b->req('GET', 'api/bets.php?options=1')['body'];
 check(in_array('Tênis', $opt['sport'], true) && $opt['bookmaker'] === ['Casa X'], 'sugestões de esporte e casa');
 $f = $b->req('GET', 'api/bets.php?sport=T%C3%AAnis&q=Time')['body'];
 check($f['total'] === 3, 'filtro por esporte + busca', 'total ' . $f['total']);
+check($b->req('GET', 'api/bets.php?status=Loss,HalfLoss')['body']['total'] === 2, 'filtro por grupo de status (todos os reds)');
+check($b->req('GET', 'api/bets.php?status=Win,DROP')['body']['total'] === 3, 'status desconhecido no grupo é ignorado');
 
 // ── CSV ──────────────────────────────────────────────────────
 section('Exportar e importar CSV');

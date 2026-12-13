@@ -153,7 +153,9 @@ function betFilters(int $userId): array
 {
     $where  = ['usuario_id = ?'];
     $params = [$userId];
-    if (in_array($_GET['status'] ?? '', BET_STATUS, true)) { $where[] = 'status = ?';    $params[] = $_GET['status']; }
+    // status aceita grupo separado por vírgula (ex.: Win,HalfWin = todos os greens)
+    $st = array_values(array_intersect(explode(',', (string)($_GET['status'] ?? '')), BET_STATUS));
+    if ($st) { $where[] = 'status IN (' . implode(',', array_fill(0, count($st), '?')) . ')'; array_push($params, ...$st); }
     if (validDate($_GET['date_from'] ?? null))             { $where[] = 'bet_date >= ?'; $params[] = $_GET['date_from']; }
     if (validDate($_GET['date_to'] ?? null))               { $where[] = 'bet_date <= ?'; $params[] = $_GET['date_to']; }
     foreach (['sport', 'bookmaker'] as $f) {

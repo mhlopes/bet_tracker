@@ -68,14 +68,15 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
     <main class="main">
 
         <?php if (!$user['verified']): ?>
-        <div class="alert alert-warn banner" id="verify-banner" role="status">
+        <div class="notice" id="verify-banner" role="status">
             <?= $icon('mail', 'icon-sm') ?>
-            <span>Confirme seu e-mail pelo link que enviamos para <strong data-user-email><?= $e($user['email']) ?></strong>. Sem isso, a recuperação de senha pode não chegar.</span>
-            <button class="btn btn-ghost btn-sm" data-action="resend-verify">Reenviar link</button>
+            <span>Confirme seu e-mail pelo link que enviamos.</span>
+            <button class="link-btn" data-action="resend-verify">Reenviar</button>
+            <button class="btn btn-icon" data-action="dismiss-verify" aria-label="Fechar aviso"><?= $icon('x', 'icon-sm') ?></button>
         </div>
         <?php endif; ?>
 
-        <!-- ── PAINEL ─────────────────────────────────────── -->
+        <!-- ── PAINEL: o essencial em cima, detalhes embaixo ── -->
         <section id="page-dashboard" class="page reveal" hidden>
             <header class="head">
                 <div>
@@ -83,7 +84,6 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <p id="greeting">&nbsp;</p>
                 </div>
                 <div class="head-actions">
-                    <button class="btn btn-ghost" data-action="open-wallet"><?= $icon('wallet') ?>Carteira</button>
                     <button class="btn btn-primary" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
                 </div>
             </header>
@@ -99,67 +99,48 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                 <div>
                     <div class="label">Banca atual</div>
                     <div class="hero-value" id="banca"><span class="skel lg"></span></div>
+                    <div class="hero-sub">
+                        <span><span class="num" id="hero-profit">—</span> lucro</span>
+                        <span><span class="num" id="hero-roi">—</span> ROI</span>
+                    </div>
                 </div>
-                <div class="hero-meta">
-                    <div><span class="label">Lucro total</span><span class="num" id="hero-profit">—</span></div>
-                    <div><span class="label">ROI</span><span class="num" id="hero-roi">—</span></div>
-                    <div><span class="label">Acerto</span><span class="num" id="hero-winrate">—</span></div>
-                    <div><span class="label">Em jogo</span><span class="num" id="hero-pending">—</span></div>
-                </div>
+                <div class="period" id="period" aria-label="Resultado por período"></div>
             </div>
 
-            <div class="card table-card" id="pending-card" hidden>
+            <div class="card" id="pending-card" hidden>
                 <div class="card-head">
-                    <h2 class="card-title">Apostas pendentes</h2>
+                    <h2 class="card-title">Pendentes</h2>
                     <span class="chip" id="pending-chip"></span>
                 </div>
-                <div class="table-scroll">
-                    <table class="rtable">
-                        <thead><tr><th>Data</th><th>Evento</th><th class="r">Stake</th><th class="r">Odd</th><th class="r">Retorno</th><th><span class="sr-only">Resolver</span></th></tr></thead>
-                        <tbody id="pending-body"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="kpis" id="kpis">
-                <?php for ($i = 0; $i < 6; $i++): ?>
-                <div class="kpi"><span class="skel"></span><span class="skel lg"></span></div>
-                <?php endfor; ?>
-            </div>
-
-            <div class="grid-2">
-                <div class="card">
-                    <div class="card-head">
-                        <h2 class="card-title">Evolução da banca</h2>
-                        <div class="stepper">
-                            <button class="btn btn-icon" data-action="chart-month" data-dir="-1" aria-label="Mês anterior"><?= $icon('chevron-left') ?></button>
-                            <span class="chip" id="chart-month-label" aria-live="polite">—</span>
-                            <button class="btn btn-icon" data-action="chart-month" data-dir="1" id="chart-next" aria-label="Próximo mês"><?= $icon('chevron-right') ?></button>
-                        </div>
-                    </div>
-                    <div class="chart-box"><canvas id="chart-bankroll" aria-label="Gráfico da evolução da banca no mês" role="img"></canvas></div>
-                </div>
-                <div class="card">
-                    <div class="card-head"><h2 class="card-title">Resultados</h2><span class="chip">total</span></div>
-                    <div class="chart-box"><canvas id="chart-pie" aria-label="Distribuição de greens, reds e anuladas" role="img"></canvas></div>
-                </div>
+                <ul class="betlist" id="pending-list"></ul>
             </div>
 
             <div class="card">
-                <div class="card-head"><h2 class="card-title">Lucro por mês</h2><span class="chip">12 meses</span></div>
-                <div class="chart-box sm"><canvas id="chart-monthly" aria-label="Lucro por mês" role="img"></canvas></div>
+                <div class="card-head">
+                    <h2 class="card-title">Evolução da banca</h2>
+                    <div class="stepper">
+                        <button class="btn btn-icon" data-action="chart-month" data-dir="-1" aria-label="Mês anterior"><?= $icon('chevron-left') ?></button>
+                        <span class="chip" id="chart-month-label" aria-live="polite">—</span>
+                        <button class="btn btn-icon" data-action="chart-month" data-dir="1" id="chart-next" aria-label="Próximo mês"><?= $icon('chevron-right') ?></button>
+                    </div>
+                </div>
+                <div class="chart-box"><canvas id="chart-bankroll" aria-label="Gráfico da evolução da banca no mês" role="img"></canvas></div>
             </div>
 
-            <div class="card table-card">
-                <div class="card-head">
-                    <h2 class="card-title">Últimas apostas</h2>
-                    <button class="btn btn-ghost btn-sm" data-page="apostas">Ver todas</button>
+            <div class="grid-2 results">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">Últimas apostas</h2>
+                        <button class="chip chip-filter" id="recent-filter" data-action="recent-filter" data-group="" hidden></button>
+                        <button class="btn btn-ghost btn-sm" data-action="see-all">Ver todas</button>
+                    </div>
+                    <ul class="betlist" id="recent-list"><li class="empty">Carregando…</li></ul>
                 </div>
-                <div class="table-scroll">
-                    <table class="rtable">
-                        <thead><tr><th>Data</th><th>Evento</th><th class="r">Stake</th><th class="r">Odd</th><th>Status</th><th class="r">Lucro</th></tr></thead>
-                        <tbody id="recent-body"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
-                    </table>
+                <div class="card">
+                    <div class="card-head"><h2 class="card-title">Resultados</h2></div>
+                    <div class="pie-box"><canvas id="chart-pie" aria-label="Distribuição dos resultados; toque numa fatia para filtrar" role="img"></canvas><div class="pie-center" id="pie-center"></div></div>
+                    <div class="legend" id="pie-legend" role="group" aria-label="Filtrar últimas apostas por resultado"></div>
+                    <dl class="mini-stats" id="mini-stats"></dl>
                 </div>
             </div>
         </section>
@@ -169,28 +150,38 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             <header class="head">
                 <div><h1>Apostas</h1><p id="bets-count">&nbsp;</p></div>
                 <div class="head-actions">
-                    <button class="btn btn-ghost" data-action="export-csv"><?= $icon('download') ?>Exportar CSV</button>
-                    <label class="btn btn-ghost" for="csv-input"><?= $icon('upload') ?>Importar CSV</label>
-                    <input type="file" id="csv-input" accept=".csv,text/csv" class="sr-only">
                     <button class="btn btn-primary" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
                 </div>
             </header>
             <div class="card table-card">
-                <div class="card-head">
-                    <div class="filters" id="bet-filters">
-                        <label class="search">
-                            <?= $icon('search', 'icon-sm') ?>
-                            <input type="search" class="input" name="q" placeholder="Buscar evento, mercado…" aria-label="Buscar">
-                        </label>
-                        <select class="input" name="status" aria-label="Filtrar por status">
-                            <option value="">Todos os status</option>
-                            <?= $statusOptions ?>
-                        </select>
-                        <select class="input" name="sport" aria-label="Filtrar por esporte" data-options="sport"><option value="">Todos os esportes</option></select>
-                        <select class="input" name="bookmaker" aria-label="Filtrar por casa" data-options="bookmaker"><option value="">Todas as casas</option></select>
-                        <input type="date" class="input" name="date_from" aria-label="Data inicial">
-                        <input type="date" class="input" name="date_to" aria-label="Data final">
-                    </div>
+                <div class="card-head toolbar">
+                    <label class="search">
+                        <?= $icon('search', 'icon-sm') ?>
+                        <input type="search" class="input" name="q" placeholder="Buscar evento, mercado…" aria-label="Buscar" id="bet-search">
+                    </label>
+                    <button class="btn btn-ghost btn-sm" data-action="toggle-filters" aria-expanded="false" aria-controls="bet-filters"><?= $icon('list', 'icon-sm') ?>Filtros<span class="count" id="filter-count" hidden></span></button>
+                    <details class="menu">
+                        <summary class="btn btn-ghost btn-sm" aria-label="Importar ou exportar CSV">CSV</summary>
+                        <div class="menu-pop">
+                            <button class="menu-item" data-action="export-csv"><?= $icon('download', 'icon-sm') ?>Exportar apostas</button>
+                            <label class="menu-item" for="csv-input" title="Colunas: data;evento;esporte;casa;mercado;stake;odd;status;lucro;notas"><?= $icon('upload', 'icon-sm') ?>Importar arquivo</label>
+                        </div>
+                    </details>
+                    <input type="file" id="csv-input" accept=".csv,text/csv" class="sr-only">
+                </div>
+                <div class="filters filter-panel" id="bet-filters" hidden>
+                    <select class="input" name="status" aria-label="Filtrar por resultado">
+                        <option value="">Todos os resultados</option>
+                        <option value="Pending">Pendentes</option>
+                        <option value="Win,HalfWin">Green</option>
+                        <option value="Loss,HalfLoss">Red</option>
+                        <option value="Void">Anuladas</option>
+                        <option value="Cashout">Cashout</option>
+                    </select>
+                    <select class="input" name="sport" aria-label="Filtrar por esporte" data-options="sport"><option value="">Todos os esportes</option></select>
+                    <select class="input" name="bookmaker" aria-label="Filtrar por casa" data-options="bookmaker"><option value="">Todas as casas</option></select>
+                    <input type="date" class="input" name="date_from" aria-label="Data inicial">
+                    <input type="date" class="input" name="date_to" aria-label="Data final">
                     <button class="btn btn-ghost btn-sm" data-action="clear-filters" data-target="bet-filters">Limpar</button>
                 </div>
                 <div class="table-scroll">
@@ -205,13 +196,12 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <button class="btn btn-ghost btn-sm" data-action="page" data-list="bets" data-dir="1">Próxima<?= $icon('chevron-right', 'icon-sm') ?></button>
                 </div>
             </div>
-            <p class="field-hint csv-hint">CSV separado por <code>;</code> com as colunas <code>data;evento;esporte;casa;mercado;stake;odd;status;lucro;notas</code> (data em dd/mm/aaaa; status Green, Red, Anulada, Pendente, Cashout, Meio green ou Meio red). Dica: exporte primeiro para ver o modelo.</p>
         </section>
 
         <!-- ── ANÁLISE ────────────────────────────────────── -->
         <section id="page-analise" class="page reveal" hidden>
             <header class="head">
-                <div><h1>Análise</h1><p>Onde você ganha, onde você perde e como a banca se comporta.</p></div>
+                <div><h1>Análise</h1><p>Onde você ganha e onde você perde.</p></div>
                 <div class="filters" id="analysis-filters">
                     <input type="date" class="input" name="date_from" aria-label="Data inicial">
                     <input type="date" class="input" name="date_to" aria-label="Data final">
@@ -221,12 +211,12 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
 
             <div class="card">
                 <div class="card-head">
-                    <h2 class="card-title">Desempenho por categoria</h2>
+                    <h2 class="card-title">Por categoria</h2>
                     <div class="tabs" role="tablist" id="breakdown-tabs">
                         <button role="tab" data-breakdown="by_sport" aria-selected="true">Esporte</button>
                         <button role="tab" data-breakdown="by_bookmaker" aria-selected="false">Casa</button>
                         <button role="tab" data-breakdown="by_market" aria-selected="false">Mercado</button>
-                        <button role="tab" data-breakdown="by_odd" aria-selected="false">Faixa de odd</button>
+                        <button role="tab" data-breakdown="by_odd" aria-selected="false">Odd</button>
                         <button role="tab" data-breakdown="by_type" aria-selected="false">Tipo</button>
                         <button role="tab" data-breakdown="by_weekday" aria-selected="false">Dia</button>
                     </div>
@@ -240,20 +230,20 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             </div>
 
             <div class="card">
-                <div class="card-head"><h2 class="card-title">Calendário</h2><span class="chip">lucro por dia · 12 meses</span></div>
-                <div class="heatmap-wrap"><div class="heatmap" id="heatmap" role="img" aria-label="Calendário de lucro diário"></div></div>
-                <div class="heat-legend"><span>Red</span><i class="l-4"></i><i class="l-2"></i><i class="l0"></i><i class="l2"></i><i class="l4"></i><span>Green</span></div>
+                <div class="card-head">
+                    <h2 class="card-title">Por mês</h2>
+                    <div class="tabs" role="tablist" id="monthly-tabs">
+                        <button role="tab" data-monthly="profit" aria-selected="true">Lucro</button>
+                        <button role="tab" data-monthly="roi" aria-selected="false">ROI</button>
+                    </div>
+                </div>
+                <div class="chart-box"><canvas id="chart-monthly-analysis" aria-label="Resultado por mês" role="img"></canvas></div>
             </div>
 
-            <div class="grid-2 even">
-                <div class="card">
-                    <div class="card-head"><h2 class="card-title">Lucro por mês</h2><span class="chip">R$</span></div>
-                    <div class="chart-box"><canvas id="chart-monthly-analysis" aria-label="Lucro por mês" role="img"></canvas></div>
-                </div>
-                <div class="card">
-                    <div class="card-head"><h2 class="card-title">ROI por mês</h2><span class="chip">%</span></div>
-                    <div class="chart-box"><canvas id="chart-roi" aria-label="ROI por mês" role="img"></canvas></div>
-                </div>
+            <div class="card">
+                <div class="card-head"><h2 class="card-title">Calendário</h2><span class="chip">12 meses</span></div>
+                <div class="heatmap-wrap"><div class="heatmap" id="heatmap" role="img" aria-label="Calendário de lucro diário"></div></div>
+                <div class="heat-legend"><span>Red</span><i class="l-4"></i><i class="l-2"></i><i class="l0"></i><i class="l2"></i><i class="l4"></i><span>Green</span></div>
             </div>
         </section>
 
@@ -294,7 +284,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
         <!-- ── PERFIL ─────────────────────────────────────── -->
         <section id="page-perfil" class="page reveal" hidden>
             <header class="head">
-                <div><h1>Perfil</h1><p id="member-since">Seus dados, foto e senha.</p></div>
+                <div><h1>Perfil</h1><p id="member-since">&nbsp;</p></div>
                 <a href="logout.php" class="btn btn-ghost"><?= $icon('logout') ?>Sair da conta</a>
             </header>
 
@@ -337,7 +327,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                                 <input type="number" id="p-unidade" name="unidade" step="0.01" min="0.01" inputmode="decimal" placeholder="1% da banca">
                             </div>
                         </div>
-                        <p class="field-hint">A unidade é o tamanho da sua aposta padrão. Ela aparece no formulário de aposta e no lucro em unidades (u). Vazio = 1% da banca inicial.</p>
+                        <p class="field-hint">Unidade = sua aposta padrão. Vazio usa 1% da banca.</p>
                     </div>
                     <div class="card-foot"><button type="submit" class="btn btn-primary">Salvar alterações</button></div>
                 </form>
@@ -359,7 +349,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                             <label for="pw-confirma">Confirmar nova senha</label>
                             <input type="password" id="pw-confirma" name="confirma" required autocomplete="new-password">
                         </div>
-                        <p class="field-hint">Ao trocar a senha, as outras sessões abertas da sua conta são encerradas e você recebe um aviso por e-mail.</p>
+                        <p class="field-hint">As outras sessões abertas serão encerradas.</p>
                     </div>
                     <div class="card-foot"><button type="submit" class="btn btn-primary">Atualizar senha</button></div>
                 </form>
@@ -368,7 +358,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             <div class="grid-2 even">
                 <div class="card">
                     <div class="card-head"><h2 class="card-title">Verificação em duas etapas</h2><span class="badge" id="twofa-badge"></span></div>
-                    <p class="card-text" id="twofa-text">Além da senha, o login pede um código de 6 dígitos de um aplicativo autenticador (Google Authenticator, Microsoft Authenticator, Authy…). Se alguém descobrir sua senha, ainda assim não entra.</p>
+                    <p class="card-text" id="twofa-text">Pede um código do aplicativo autenticador (Google Authenticator, Authy…) a cada login.</p>
                     <div class="card-foot">
                         <button class="btn btn-ghost" data-action="twofa-recovery" id="twofa-recovery-btn" hidden>Novos códigos de recuperação</button>
                         <button class="btn btn-ghost" data-action="twofa-disable" id="twofa-disable-btn" hidden>Desativar</button>
@@ -378,7 +368,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
 
                 <div class="card">
                     <div class="card-head"><h2 class="card-title">Seus dados</h2></div>
-                    <p class="card-text">Baixe uma cópia de tudo o que o BetTracker guarda sobre você: perfil, apostas e transações. Também pode excluir a conta; isso apaga todos os dados de forma definitiva.</p>
+                    <p class="card-text">Baixe uma cópia dos seus dados ou exclua a conta.</p>
                     <div class="card-foot">
                         <button class="btn btn-ghost danger-text" data-action="delete-account">Excluir conta</button>
                         <a class="btn btn-ghost" href="api/profile.php?action=export" download><?= $icon('download') ?>Baixar meus dados</a>

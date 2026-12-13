@@ -12,6 +12,7 @@ const App = {
     tx:   { page: 0, per: 15, total: 0 },
     chart: { year: new Date().getFullYear(), month: new Date().getMonth() + 1 },
     walletTipo: 'deposito', betType: 'simples', breakdown: 'by_sport', unit: 0,
+    recentGroup: '', monthlyMode: 'profit',
 };
 
 const C = { up: '#a3e66b', down: '#ff6f52', void: '#e9b949', cash: '#8ab4f8', ink2: '#a8a092', ink3: '#8a8274', line: '#2a2722', surface: '#161512' };
@@ -84,6 +85,15 @@ function toast(msg, type = 'success', ms = 3500) {
 
 const filterFields = id => $$('[name]', document.getElementById(id));
 const filtersOf = id => Object.fromEntries(filterFields(id).filter(el => el.value).map(el => [el.name, el.value]));
+// Filtros da página Apostas: painel recolhível + campo de busca
+function betParams() {
+    const q = $('#bet-search').value.trim();
+    const f = filtersOf('bet-filters');
+    const count = Object.keys(f).length;
+    $('#filter-count').hidden = !count;
+    $('#filter-count').textContent = count;
+    return { ...f, ...(q ? { q } : {}) };
+}
 const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
 function download(url) {
@@ -111,6 +121,15 @@ function showPage(name) {
 // ── Stats / Painel ───────────────────────────────────────────
 const bancaAtual = s => num(s.banca_inicial) + num(s.global.total_profit) + num(s.total_transacoes);
 
+// Grupos de resultado: a pizza, a lista filtrada e o filtro da página Apostas usam os mesmos
+const GROUPS = {
+    win:  { label: 'Green',   status: 'Win,HalfWin',   color: C.up,   key: 'wins' },
+    loss: { label: 'Red',     status: 'Loss,HalfLoss', color: C.down, key: 'losses' },
+    void: { label: 'Anulada', status: 'Void',          color: C.void, key: 'voids' },
+    cash: { label: 'Cashout', status: 'Cashout',       color: C.cash, key: 'cashouts' },
+};
+const GROUP_KEYS = Object.keys(GROUPS);
+
 async function loadStats() {
     try {
         const s = await api(`api/stats.php?chart_year=${App.chart.year}&chart_month=${App.chart.month}`);
@@ -119,67 +138,88 @@ async function loadStats() {
         const g = s.global;
 
         const h = new Date().getHours();
-        $('#greeting').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${s.user.nome.split(' ')[0]}. Aqui está seu resumo.`;
+        $('#greeting').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${s.user.nome.split(' ')[0]}.`;
 
+        // 1º nível: banca, lucro e ROI
         $('#banca').textContent = money(bancaAtual(s));
         $('#hero-profit').textContent = signed(g.total_profit);
         $('#hero-profit').className = `num ${tone(g.total_profit)}`;
         $('#hero-roi').textContent = pct(g.roi_pct);
         $('#hero-roi').className = `num ${tone(g.roi_pct)}`;
-        $('#hero-winrate').textContent = `${num(g.win_rate).toLocaleString('pt-BR')}%`;
-        $('#hero-pending').textContent = num(g.pending_bets) ? `${money(g.pending_stake)} · ${num(g.pending_bets)}` : money(0);
-
-        $('#kpis').innerHTML = [
-            kpi('Apostas', num(g.total_bets), `${num(g.wins)} G · ${num(g.losses)} R · ${num(g.voids)} A${num(g.cashouts) ? ` · ${num(g.cashouts)} C` : ''}`),
-            kpi('Semana', signed(s.week.week_profit), `${num(s.week.week_bets)} apostas`, tone(s.week.week_profit)),
-            kpi('Mês', signed(s.month.month_profit), `${num(s.month.month_bets)} apostas`, tone(s.month.month_profit)),
-            kpi('Ano', signed(s.year.year_profit), `${num(s.year.year_bets)} apostas`, tone(s.year.year_profit)),
-            kpi('Em unidades', units(g.total_profit), `1 u = ${money(App.unit)}`, tone(g.total_profit)),
-            kpi('Volume', money(g.total_staked), 'total apostado'),
-        ].join('');
+        $('#period').innerHTML = [['Semana', s.week.week_profit, s.week.week_bets], ['Mês', s.month.month_profit, s.month.month_bets], ['Ano', s.year.year_profit, s.year.year_bets]]
+            .map(([l, v, n]) => `<div><span class="label">${l}</span><span class="num ${tone(v)}">${signed(v)}</span><small>${num(n)} aposta${num(n) === 1 ? '' : 's'}</small></div>`).join('');
 
         const now = new Date();
         $('#chart-month-label').textContent = monthLabel(`${App.chart.year}-${String(App.chart.month).padStart(2, '0')}`);
         $('#chart-next').disabled = App.chart.year === now.getFullYear() && App.chart.month === now.getMonth() + 1;
 
-        $('#recent-body').innerHTML = s.recent.length
-            ? s.recent.map(b => `<tr>
-                <td class="num" data-label="Data">${fmtDate(b.bet_date)}</td>
-                <td class="event">${esc(b.event_name)}</td>
-                <td class="num r" data-label="Stake">${money(b.stake)}</td>
-                <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
-                <td data-label="Status">${tag(b.status)}</td>
-                <td class="num r ${tone(b.profit)}" data-label="Lucro">${b.status === 'Pending' ? '—' : signed(b.profit)}</td></tr>`).join('')
-            : '<tr><td colspan="6" class="empty">Nenhuma aposta ainda. Registre a primeira em “Nova aposta”.</td></tr>';
+        // 3º nível: detalhes junto da pizza
+        $('#mini-stats').innerHTML = [
+            ['Apostas', num(g.total_bets)],
+            ['Acerto', `${num(g.win_rate).toLocaleString('pt-BR')}%`],
+            ['Odd média', fmtOdd(g.avg_odd)],
+            ['Volume', money(g.total_staked)],
+            ['Em unidades', units(g.total_profit)],
+        ].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
 
         loadPending();
+        loadRecent();
 
         await document.fonts.ready; // Chart.js mede os rótulos: sem a fonte carregada, o eixo corta
-        if (window.Chart) {
-            renderBankroll(s);
-            renderPie(g);
-            renderBars('chart-monthly', s.monthly.map(m => num(m.profit)), s.monthly, signed);
-        }
+        if (window.Chart) renderBankroll(s);
+        renderPie(g);
         if (App.page === 'analise') renderMonthlyAnalysis(s);
     } catch (e) {
         toast(e.message || 'Erro ao carregar dados.', 'error');
     }
 }
 
-// Pendentes no painel, com botões para resolver em um clique
+// Item de lista compacto: título, linha de detalhes e lado direito (resultado ou ações)
+function betItem(b, side) {
+    const cats = [b.sport, b.bookmaker, b.market].filter(Boolean).map(esc).join(' · ');
+    const sels = (b.selections || []).map(s => esc(s.event_name)).join(' + ');
+    return `<li class="bet">
+        <div class="bet-main">
+            <div class="bet-title">${b.is_multiple ? `<span class="multi">${icon('layers', 'icon-sm')}</span>` : ''}${esc(b.event_name)}</div>
+            <div class="bet-meta"><span class="num">${fmtDate(b.bet_date).slice(0, 5)}</span> · <span class="num">${money(b.stake)} @ ${fmtOdd(b.odd)}</span>${cats ? ` · ${cats}` : ''}</div>
+            ${sels ? `<div class="bet-meta">${sels}</div>` : ''}
+        </div>
+        <div class="bet-side">${side}</div>
+    </li>`;
+}
+
+// Pendentes: o que exige ação vem logo depois da banca
 async function loadPending() {
     const d = await api('api/bets.php?status=Pending&limit=20').catch(() => null);
     if (!d) return;
+    const g = App.stats?.global;
     $('#pending-card').hidden = !d.total;
-    $('#pending-chip').textContent = d.total > 20 ? `20 de ${d.total}` : `${d.total}`;
+    $('#pending-chip').textContent = g ? `${money(g.pending_stake)} em jogo` : '';
     d.bets.forEach(b => App.bets.byId.set(String(b.id), b));
-    $('#pending-body').innerHTML = d.bets.map(b => `<tr>
-        <td class="num" data-label="Data">${fmtDate(b.bet_date)}</td>
-        <td class="event">${esc(b.event_name)}${betMeta({ ...b, notes: '' })}</td>
-        <td class="num r" data-label="Stake">${money(b.stake)}</td>
-        <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
-        <td class="num r up" data-label="Retorno">${money(num(b.stake) * num(b.odd))}</td>
-        <td class="actions">${resolveButtons(b.id)}</td></tr>`).join('');
+    $('#pending-list').innerHTML = d.bets.map(b => betItem(b,
+        `<span class="num muted ret">→ ${money(num(b.stake) * num(b.odd))}</span>${resolveButtons(b.id)}`)).join('')
+        + (d.total > d.bets.length ? `<li class="more"><button class="link-btn" data-action="see-all" data-group="pending">Ver todas as ${d.total} pendentes</button></li>` : '');
+}
+
+// Últimas apostas, filtradas pelo grupo escolhido na pizza
+async function loadRecent() {
+    const grp = GROUPS[App.recentGroup];
+    const chip = $('#recent-filter');
+    chip.hidden = !grp;
+    if (grp) { chip.innerHTML = `${esc(grp.label)} ${icon('x', 'icon-sm')}`; chip.setAttribute('aria-label', `Remover filtro ${grp.label}`); }
+    const params = new URLSearchParams({ limit: 8, ...(grp ? { status: grp.status } : {}) });
+    const d = await api(`api/bets.php?${params}`).catch(() => null);
+    if (!d) return;
+    d.bets.forEach(b => App.bets.byId.set(String(b.id), b));
+    $('#recent-list').innerHTML = d.bets.length
+        ? d.bets.map(b => betItem(b, `${tag(b.status)}<span class="num profit ${tone(b.profit)}">${b.status === 'Pending' ? '—' : signed(b.profit)}</span>`)).join('')
+        : `<li class="empty">${grp ? 'Nenhuma aposta neste resultado.' : 'Nenhuma aposta ainda. Registre a primeira em “Nova aposta”.'}</li>`;
+}
+
+function setRecentGroup(key) {
+    App.recentGroup = App.recentGroup === key ? '' : key; // clicar de novo remove o filtro
+    paintPieSelection();
+    loadRecent();
 }
 
 const resolveButtons = id => `<span class="resolve">
@@ -269,14 +309,42 @@ function renderBankroll(s) {
     });
 }
 
+// Pizza interativa: tocar numa fatia (ou na legenda) filtra "Últimas apostas"
 function renderPie(g) {
-    const data = [num(g.wins), num(g.losses), num(g.voids), num(g.cashouts)];
-    if (!data.some(Boolean)) return emptyChart('chart-pie', 'Sem apostas resolvidas ainda.');
+    const data = GROUP_KEYS.map(k => num(g[GROUPS[k].key]));
+    const total = data.reduce((a, b) => a + b, 0);
+    App.pieData = { data, total };
+    $('#pie-legend').innerHTML = GROUP_KEYS.map((k, i) => data[i] ? `<button class="legend-item" data-group="${k}" aria-pressed="false">
+        <i style-color="${GROUPS[k].color}"></i>${GROUPS[k].label}<span class="num">${data[i]}</span></button>` : '').join('');
+    $$('#pie-legend [style-color]').forEach(el => { el.style.background = el.getAttribute('style-color'); }); // CSP: cor via CSSOM
+    if (!window.Chart) return;
+    if (!total) { emptyChart('chart-pie', 'Sem apostas resolvidas ainda.'); $('#pie-center').innerHTML = ''; return; }
     mountChart('chart-pie', {
         type: 'doughnut',
-        data: { labels: ['Green', 'Red', 'Anulada', 'Cashout'], datasets: [{ data, backgroundColor: [C.up, C.down, C.void, C.cash], borderColor: C.surface, borderWidth: 3 }] },
-        options: { cutout: '72%', plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, padding: 14, filter: i => data[i.index] > 0 } } } },
+        data: { labels: GROUP_KEYS.map(k => GROUPS[k].label), datasets: [{ data, backgroundColor: GROUP_KEYS.map(k => GROUPS[k].color), borderColor: C.surface, borderWidth: 3, hoverOffset: 6 }] },
+        options: {
+            cutout: '74%', layout: { padding: 8 },
+            onClick: (_, els) => { if (els.length) setRecentGroup(GROUP_KEYS[els[0].index]); },
+            onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+            plugins: { tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} (${Math.round(c.parsed / total * 100)}%)` } } },
+        },
     });
+    paintPieSelection();
+}
+
+// Destaca a fatia escolhida e mostra o número dela no centro
+function paintPieSelection() {
+    const { data = [], total = 0 } = App.pieData || {};
+    const i = GROUP_KEYS.indexOf(App.recentGroup);
+    $$('#pie-legend [data-group]').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === App.recentGroup));
+    const chart = App.charts['chart-pie'];
+    if (chart) {
+        chart.data.datasets[0].backgroundColor = GROUP_KEYS.map((k, j) => i < 0 || i === j ? GROUPS[k].color : GROUPS[k].color + '40');
+        chart.update('none');
+    }
+    if (total) $('#pie-center').innerHTML = i < 0
+        ? `<strong class="num">${total}</strong><span>resolvidas</span>`
+        : `<strong class="num">${Math.round(data[i] / total * 100)}%</strong><span>${GROUPS[GROUP_KEYS[i]].label.toLowerCase()}</span>`;
 }
 
 function renderBars(id, values, months, fmt) {
@@ -320,8 +388,9 @@ async function loadAnalysis() {
 
 function renderMonthlyAnalysis(s) {
     if (!window.Chart) return;
-    renderBars('chart-monthly-analysis', s.monthly.map(x => num(x.profit)), s.monthly, signed);
-    renderBars('chart-roi', s.monthly.map(x => num(x.staked) ? +(num(x.profit) / num(x.staked) * 100).toFixed(2) : 0), s.monthly, pct);
+    const roi = App.monthlyMode === 'roi';
+    $$('#monthly-tabs [data-monthly]').forEach(b => b.setAttribute('aria-selected', (b.dataset.monthly === 'roi') === roi));
+    renderBars('chart-monthly-analysis', s.monthly.map(x => roi ? (num(x.staked) ? +(num(x.profit) / num(x.staked) * 100).toFixed(2) : 0) : num(x.profit)), s.monthly, roi ? pct : signed);
 }
 
 function renderBreakdown() {
@@ -367,7 +436,7 @@ async function loadBets() {
     const tbody = $('#bets-body');
     const { page, per } = App.bets;
     try {
-        const params = new URLSearchParams({ limit: per, offset: page * per, ...filtersOf('bet-filters') });
+        const params = new URLSearchParams({ limit: per, offset: page * per, ...betParams() });
         const data = await api(`api/bets.php?${params}`);
         App.bets.total = num(data.total);
         data.bets.forEach(b => App.bets.byId.set(String(b.id), b));
@@ -658,8 +727,8 @@ function paintAccount(p) {
     $('#twofa-disable-btn').hidden = !p.twofa;
     $('#twofa-recovery-btn').hidden = !p.twofa;
     $('#twofa-text').textContent = p.twofa
-        ? `Sua conta pede um código do aplicativo a cada login. Códigos de recuperação restantes: ${p.recovery_left}.`
-        : 'Além da senha, o login pede um código de 6 dígitos de um aplicativo autenticador (Google Authenticator, Microsoft Authenticator, Authy…). Se alguém descobrir sua senha, ainda assim não entra.';
+        ? `Ativa. Códigos de recuperação restantes: ${p.recovery_left}.`
+        : 'Pede um código do aplicativo autenticador (Google Authenticator, Authy…) a cada login.';
 }
 
 async function loadProfile() {
@@ -878,18 +947,32 @@ function deleteAccount() {
 
 // ── Delegação de eventos ─────────────────────────────────────
 document.addEventListener('click', e => {
-    const el = e.target.closest('[data-action], [data-page], [data-tipo], [data-bettype], [data-breakdown]');
+    const el = e.target.closest('[data-action], [data-page], [data-tipo], [data-bettype], [data-breakdown], [data-monthly], [data-group]');
+    if (!el) return;
+    el.closest('details.menu')?.removeAttribute('open');
     if (!el) return;
     if (el.dataset.page) return showPage(el.dataset.page);
     if (el.dataset.tipo) return setWalletTipo(el.dataset.tipo);
     if (el.dataset.bettype) return setBetType(el.dataset.bettype);
     if (el.dataset.breakdown) { App.breakdown = el.dataset.breakdown; return renderBreakdown(); }
+    if (el.dataset.monthly) { App.monthlyMode = el.dataset.monthly; return App.stats && renderMonthlyAnalysis(App.stats); }
+    if (el.dataset.group !== undefined && !el.dataset.action) return setRecentGroup(el.dataset.group);
 
     const { id, dir } = el.dataset;
     switch (el.dataset.action) {
         case 'new-bet':          return openBet();
         case 'edit-bet':         return openBet(App.bets.byId.get(id));
         case 'delete-bet':       return deleteBet(id);
+        case 'recent-filter':    return setRecentGroup(App.recentGroup);
+        case 'see-all':          return seeAll(el.dataset.group ?? App.recentGroup);
+        case 'toggle-filters': {
+            const p = $('#bet-filters');
+            p.hidden = !p.hidden;
+            return el.setAttribute('aria-expanded', !p.hidden);
+        }
+        case 'dismiss-verify':
+            sessionStorage.setItem('bt-verify-dismissed', '1');
+            return $('#verify-banner').remove();
         case 'resolve':          return resolveBet(id, el.dataset.status);
         case 'delete-tx':        return deleteTx(id);
         case 'open-wallet':      return openWallet();
@@ -900,7 +983,7 @@ document.addEventListener('click', e => {
         case 'twofa-recovery':   return twofaRecovery();
         case 'delete-account':   return deleteAccount();
         case 'copy-recovery':    return navigator.clipboard.writeText(recoveryCodes.join('\n')).then(() => toast('Códigos copiados.'));
-        case 'export-csv':       return download(`api/bets.php?${new URLSearchParams({ format: 'csv', ...filtersOf('bet-filters') })}`);
+        case 'export-csv':       return download(`api/bets.php?${new URLSearchParams({ format: 'csv', ...betParams() })}`);
         case 'add-selection':    return $('input', addSelection()).focus();
         case 'remove-selection': el.closest('.sel-row').remove(); return updatePreview();
         case 'unit-pick':
@@ -919,6 +1002,7 @@ document.addEventListener('click', e => {
         }
         case 'clear-filters': {
             filterFields(el.dataset.target).forEach(x => { x.value = ''; });
+            if (el.dataset.target === 'bet-filters') $('#bet-search').value = '';
             document.getElementById(el.dataset.target).dispatchEvent(new Event('change'));
         }
     }
@@ -929,13 +1013,24 @@ $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d)
 
 const reloadBets = () => { App.bets.page = 0; loadBets(); };
 $('#bet-filters').addEventListener('change', reloadBets);
-$('#bet-filters').addEventListener('input', debounce(e => { if (e.target.name === 'q') reloadBets(); }));
+$('#bet-search').addEventListener('input', debounce(reloadBets));
 $('#tx-filters').addEventListener('change', () => { App.tx.page = 0; loadTx(); });
 $('#analysis-filters').addEventListener('change', loadAnalysis);
 // Voltar/avançar do navegador e links com #pagina
 window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== App.page) showPage(location.hash.slice(1)); });
 
+// "Ver todas" leva para Apostas já filtrada pelo resultado escolhido
+function seeAll(group) {
+    const status = group === 'pending' ? 'Pending' : GROUPS[group]?.status || '';
+    filterFields('bet-filters').forEach(x => { x.value = ''; });
+    $('#bet-search').value = '';
+    $('#bet-filters [name=status]').value = status;
+    if (status) { $('#bet-filters').hidden = false; $('[data-action=toggle-filters]').setAttribute('aria-expanded', 'true'); }
+    showPage('apostas');
+}
+
 // ── Init ─────────────────────────────────────────────────────
+if (sessionStorage.getItem('bt-verify-dismissed')) $('#verify-banner')?.remove();
 if (window.Chart) chartReady();
 showPage(location.hash.slice(1) || 'dashboard');
 loadStats();
