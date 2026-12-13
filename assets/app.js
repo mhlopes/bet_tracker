@@ -144,12 +144,12 @@ async function loadStats() {
 
         $('#recent-body').innerHTML = s.recent.length
             ? s.recent.map(b => `<tr>
-                <td class="num">${fmtDate(b.bet_date)}</td>
+                <td class="num" data-label="Data">${fmtDate(b.bet_date)}</td>
                 <td class="event">${esc(b.event_name)}</td>
-                <td class="num r">${money(b.stake)}</td>
-                <td class="num r">${fmtOdd(b.odd)}</td>
-                <td>${tag(b.status)}</td>
-                <td class="num r ${tone(b.profit)}">${b.status === 'Pending' ? '—' : signed(b.profit)}</td></tr>`).join('')
+                <td class="num r" data-label="Stake">${money(b.stake)}</td>
+                <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
+                <td data-label="Status">${tag(b.status)}</td>
+                <td class="num r ${tone(b.profit)}" data-label="Lucro">${b.status === 'Pending' ? '—' : signed(b.profit)}</td></tr>`).join('')
             : '<tr><td colspan="6" class="empty">Nenhuma aposta ainda. Registre a primeira em “Nova aposta”.</td></tr>';
 
         loadPending();
@@ -174,11 +174,11 @@ async function loadPending() {
     $('#pending-chip').textContent = d.total > 20 ? `20 de ${d.total}` : `${d.total}`;
     d.bets.forEach(b => App.bets.byId.set(String(b.id), b));
     $('#pending-body').innerHTML = d.bets.map(b => `<tr>
-        <td class="num">${fmtDate(b.bet_date)}</td>
+        <td class="num" data-label="Data">${fmtDate(b.bet_date)}</td>
         <td class="event">${esc(b.event_name)}${betMeta({ ...b, notes: '' })}</td>
-        <td class="num r">${money(b.stake)}</td>
-        <td class="num r">${fmtOdd(b.odd)}</td>
-        <td class="num r up">${money(num(b.stake) * num(b.odd))}</td>
+        <td class="num r" data-label="Stake">${money(b.stake)}</td>
+        <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
+        <td class="num r up" data-label="Retorno">${money(num(b.stake) * num(b.odd))}</td>
         <td class="actions">${resolveButtons(b.id)}</td></tr>`).join('');
 }
 
@@ -373,12 +373,12 @@ async function loadBets() {
         data.bets.forEach(b => App.bets.byId.set(String(b.id), b));
         $('#bets-count').textContent = `${data.total} apostas encontradas`;
         tbody.innerHTML = data.bets.length ? data.bets.map(b => `<tr>
-            <td class="num">${fmtDate(b.bet_date)}</td>
+            <td class="num" data-label="Data">${fmtDate(b.bet_date)}</td>
             <td class="event">${b.is_multiple ? `<span class="multi">${icon('layers', 'icon-sm')}</span>` : ''}${esc(b.event_name)}${betMeta(b)}</td>
-            <td class="num r">${money(b.stake)}</td>
-            <td class="num r">${fmtOdd(b.odd)}</td>
-            <td>${tag(b.status)}</td>
-            <td class="num r ${tone(b.profit)}">${b.status === 'Pending' ? '—' : signed(b.profit)}</td>
+            <td class="num r" data-label="Stake">${money(b.stake)}</td>
+            <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
+            <td data-label="Status">${tag(b.status)}</td>
+            <td class="num r ${tone(b.profit)}" data-label="Lucro">${b.status === 'Pending' ? '—' : signed(b.profit)}</td>
             <td class="actions">${b.status === 'Pending' ? resolveButtons(b.id) : `
                 <button class="btn btn-icon" data-action="edit-bet" data-id="${b.id}" aria-label="Editar">${icon('pencil', 'icon-sm')}</button>`}
                 <button class="btn btn-icon danger" data-action="delete-bet" data-id="${b.id}" aria-label="Excluir">${icon('trash', 'icon-sm')}</button>
@@ -560,11 +560,11 @@ async function loadTx() {
         tbody.innerHTML = d.transacoes.length ? d.transacoes.map(t => {
             const dep = t.tipo === 'deposito';
             return `<tr>
-                <td class="num">${fmtDate(t.data)}</td>
-                <td><span class="tag ${dep ? 'tag-win' : 'tag-loss'}">${dep ? 'Depósito' : 'Saque'}</span></td>
-                <td class="num r ${dep ? 'up' : 'down'}">${dep ? '+' : '−'}${money(t.valor)}</td>
+                <td class="num" data-label="Data">${fmtDate(t.data)}</td>
+                <td data-label="Tipo"><span class="tag ${dep ? 'tag-win' : 'tag-loss'}">${dep ? 'Depósito' : 'Saque'}</span></td>
+                <td class="num r ${dep ? 'up' : 'down'}" data-label="Valor">${dep ? '+' : '−'}${money(t.valor)}</td>
                 <td class="event">${esc(t.descricao || '—')}</td>
-                <td class="num muted">${t.created_at ? `${fmtDate(t.created_at)} ${t.created_at.slice(11, 16)}` : '—'}</td>
+                <td class="num muted" data-label="Registrado">${t.created_at ? `${fmtDate(t.created_at)} ${t.created_at.slice(11, 16)}` : '—'}</td>
                 <td class="actions"><button class="btn btn-icon danger" data-action="delete-tx" data-id="${t.id}" aria-label="Excluir">${icon('trash', 'icon-sm')}</button></td>
             </tr>`;
         }).join('') : '<tr><td colspan="6" class="empty">Nenhuma transação encontrada.</td></tr>';

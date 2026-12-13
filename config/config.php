@@ -3,6 +3,9 @@
 
 declare(strict_types=1);
 
+// Servidores (InfinityFree, XAMPP) vêm em fusos diferentes; o app é usado no Brasil
+date_default_timezone_set('America/Sao_Paulo');
+
 function config(string $key, string $default = ''): string
 {
     static $env;

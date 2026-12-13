@@ -24,6 +24,8 @@ class Database
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::MYSQL_ATTR_FOUND_ROWS   => true,
             ]);
+            // Mesmo fuso do PHP (config.php): CURDATE()/NOW() do banco batem com o dia no Brasil
+            self::$instance->exec("SET time_zone = '" . date('P') . "'");
         } catch (PDOException $e) {
             error_log('[bet-tracker] DB: ' . $e->getMessage());
             http_response_code(500);

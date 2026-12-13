@@ -52,7 +52,7 @@ body {
     background: var(--bg);
     color: var(--ink);
     font: 400 15px/1.5 var(--sans);
-    min-height: 100vh;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
 }
 /* Grão sutil: dá textura de papel sem pesar */
@@ -144,7 +144,7 @@ button, input, select { font: inherit; color: inherit; }
 
 /* ── Login / Cadastro ──────────────────────────────────────── */
 .auth {
-    position: relative; z-index: 1; min-height: 100vh;
+    position: relative; z-index: 1; min-height: 100dvh;
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
 }
 .auth-panel { display: flex; flex-direction: column; padding: 40px clamp(24px, 6vw, 80px); }
@@ -179,10 +179,10 @@ button, input, select { font: inherit; color: inherit; }
 .ticket-big { font: 400 3.4rem/1 var(--serif); color: var(--accent); margin: 6px 0 18px; }
 
 /* ── App: estrutura ────────────────────────────────────────── */
-.app { position: relative; z-index: 1; display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100dvh; }
 
 .rail {
-    position: sticky; top: 0; height: 100vh;
+    position: sticky; top: 0; height: 100dvh;
     display: flex; flex-direction: column; gap: 4px;
     padding: 24px 14px; border-right: 1px solid var(--line);
 }
@@ -290,6 +290,7 @@ td.actions .btn-icon { display: inline-flex; }
 .empty { text-align: center; color: var(--ink-3); padding: 48px 20px !important; }
 
 .tag {
+    white-space: nowrap;
     display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px;
     border-radius: 999px; font: 500 .74rem var(--sans);
 }
@@ -314,7 +315,7 @@ td.actions .btn-icon { display: inline-flex; }
 
 /* ── Dialog ────────────────────────────────────────────────── */
 dialog {
-    margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px);
+    margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
     background: var(--surface); color: var(--ink);
     border: 1px solid var(--line-2); border-radius: var(--r-lg); padding: 0;
     box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .8);
@@ -429,7 +430,7 @@ td.event small + small { margin-top: 4px; }
 .search { position: relative; display: inline-flex; align-items: center; }
 .search .icon { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
 .search .input { padding-left: 32px; min-width: 220px; }
-.csv-hint { margin-top: 12px; line-height: 1.6; }
+.csv-hint { margin-top: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .csv-hint code, .secret { font: .78rem var(--mono); color: var(--ink-2); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 
 /* Abas */
@@ -487,14 +488,97 @@ dialog#bet-dialog { width: min(600px, calc(100vw - 32px)); }
     .sel-row { grid-template-columns: minmax(0, 1fr) 84px 32px; }
     .sel-row [data-sel="market"] { grid-column: 1 / -1; grid-row: 2; }
     .banner { flex-wrap: wrap; }
-    /* Pendentes viram cartões: botões de resolver sempre visíveis */
-    #pending-card thead { display: none; }
-    #pending-card table, #pending-card tbody { display: block; }
-    #pending-card tr { display: grid; grid-template-columns: repeat(3, auto) 1fr; gap: 6px 14px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
-    #pending-card tr:last-child { border-bottom: 0; }
-    #pending-card td { padding: 0 !important; border: 0 !important; text-align: left; }
-    #pending-card td.event { grid-column: 1 / -1; order: -1; max-width: none; }
-    #pending-card td.actions { grid-column: 1 / -1; width: auto; text-align: left; }
-    #pending-card .resolve .btn { flex: 1; }
-    #pending-card .resolve { display: flex; }
 }
+
+/* ── Celular: padrão de app ──────────────────────────────────
+   Tabelas viram cartões, toques ≥ 44px, campos com 16px (iOS não dá zoom),
+   diálogos abrem de baixo (bottom sheet), respeita notch/barra de gestos. */
+html { -webkit-text-size-adjust: 100%; }
+code { overflow-wrap: anywhere; } /* texto longo sem espaço não estoura a largura do celular */
+body { -webkit-tap-highlight-color: transparent; }
+@supports not (height: 100dvh) { .app, .auth, .rail { min-height: 100vh; } }
+
+@media (max-width: 860px) {
+    .main { padding: calc(16px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    .rail { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+    .nav-item { min-width: 56px; min-height: 48px; justify-content: center; }
+    .nav-item[aria-current="page"] { color: var(--accent); }
+
+    /* Cabeçalho das páginas: ações ocupam a largura, fáceis de tocar */
+    .head { align-items: stretch; margin-bottom: 20px; }
+    .head > div:first-child { width: 100%; }
+    .head-actions { width: 100%; }
+    .head-actions > .btn, .head-actions > label.btn { flex: 1 1 0; min-width: 0; }
+    .head > .btn, .head > a.btn { width: 100%; }
+    .btn { height: 44px; }
+    .btn-sm { height: 40px; }
+    .btn-icon { width: 44px; height: 44px; }
+
+    /* iOS dá zoom em campos com fonte < 16px */
+    .input, .field input, .field select, .sel-row .input, .filters .input { font-size: 16px; height: 46px; }
+    .filters { width: 100%; }
+    .filters > .input, .filters > select { flex: 1 1 calc(50% - 4px); min-width: 0; }
+    .card-head { flex-wrap: wrap; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+    .tabs button { flex: 0 0 auto; padding: 9px 12px; }
+
+    .hero { padding: 22px 20px; }
+    .hero-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpi { padding: 16px; min-height: 0; }
+    .kpi-value { font-size: 1.2rem; }
+    .card { padding: 16px; }
+    .table-card .card-head { padding: 0; }
+
+    /* Tabelas → cartões (o rótulo de cada valor vem de data-label) */
+    .rtable thead { display: none; }
+    .rtable, .rtable tbody { display: block; }
+    .rtable tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+    .rtable tr:last-child { border-bottom: 0; }
+    .rtable td { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 0 !important; border: 0 !important; text-align: left !important; white-space: normal; }
+    .rtable td[data-label]::before { content: attr(data-label); font: 500 .64rem var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+    .rtable td.event { grid-column: 1 / -1; order: -1; max-width: none; min-width: 0; display: block; font-size: .95rem; }
+    .rtable td.actions { grid-column: 1 / -1; width: auto; flex-direction: row; justify-content: flex-end; }
+    .rtable td.empty { grid-column: 1 / -1; align-items: center; text-align: center !important; padding: 36px 8px !important; }
+    .rtable .resolve { display: flex; width: 100%; gap: 8px; }
+    .rtable .resolve .btn:not(.btn-icon) { flex: 1; height: 44px; font-size: .86rem; }
+    .pager { padding: 12px 16px; }
+
+    /* Desempenho por categoria: só o essencial */
+    .breakdown th:nth-child(4), .breakdown td:nth-child(4), .breakdown .bar-col { display: none; }
+
+    /* Diálogos como bottom sheet */
+    dialog { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 92dvh; border-radius: 20px 20px 0 0; border-bottom: 0; overflow-y: auto; overscroll-behavior: contain; }
+    dialog[open] { animation: sheet .28s var(--ease); }
+    .dlg-head { padding: 18px 18px 0; position: relative; }
+    .dlg-head::before { content: ""; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--line-2); }
+    .dlg-body { padding: 16px 18px; }
+    .dlg-foot { position: sticky; bottom: 0; background: var(--surface); padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+    .dlg-foot .btn { flex: 1; }
+    .sel-row { grid-template-columns: minmax(0, 1fr) 92px 44px; }
+    .segmented button { height: 44px; }
+    .tabs button { min-height: 40px; }
+    .unit-picks .chip { min-height: 40px; min-width: 48px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; }
+    .rtable td.actions .btn-icon { flex-shrink: 0; }
+    .affix-btn { width: 44px; height: 44px; }
+    dialog#bet-dialog { width: 100%; }
+    /* Ação principal em cima, ocupando a linha; secundárias dividem a de baixo */
+    .head-actions .btn-primary { order: -1; flex-basis: 100%; }
+    /* Sem botões de resolver, editar/excluir ficam na mesma linha do resultado */
+    .rtable td.actions:not(:has(.resolve)) { grid-column: auto; align-self: end; }
+
+    .avatar-edit { flex-wrap: wrap; }
+    .card-foot .btn, .card-foot a.btn { flex: 1 1 auto; }
+    .recovery { grid-template-columns: 1fr; }
+    .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+    /* Telas de login/cadastro */
+    .auth-panel { padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+    .auth-card { margin-top: 32px; max-width: none; }
+}
+@media (max-width: 380px) {
+    .kpis, .hero-meta { grid-template-columns: 1fr; }
+    .nav-item span { font-size: .62rem; }
+}
+@keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }

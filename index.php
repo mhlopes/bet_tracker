@@ -24,7 +24,15 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0e0c">
+    <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BetTracker">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <meta name="csrf" content="<?= csrfToken() ?>">
     <title>BetTracker</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -106,7 +114,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <span class="chip" id="pending-chip"></span>
                 </div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="rtable">
                         <thead><tr><th>Data</th><th>Evento</th><th class="r">Stake</th><th class="r">Odd</th><th class="r">Retorno</th><th><span class="sr-only">Resolver</span></th></tr></thead>
                         <tbody id="pending-body"></tbody>
                     </table>
@@ -148,7 +156,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <button class="btn btn-ghost btn-sm" data-page="apostas">Ver todas</button>
                 </div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="rtable">
                         <thead><tr><th>Data</th><th>Evento</th><th class="r">Stake</th><th class="r">Odd</th><th>Status</th><th class="r">Lucro</th></tr></thead>
                         <tbody id="recent-body"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
                     </table>
@@ -186,7 +194,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <button class="btn btn-ghost btn-sm" data-action="clear-filters" data-target="bet-filters">Limpar</button>
                 </div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="rtable">
                         <thead><tr><th>Data</th><th>Evento</th><th class="r">Stake</th><th class="r">Odd</th><th>Status</th><th class="r">Lucro</th><th><span class="sr-only">Ações</span></th></tr></thead>
                         <tbody id="bets-body"><tr><td colspan="7" class="empty">Carregando…</td></tr></tbody>
                     </table>
@@ -270,7 +278,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <button class="btn btn-ghost btn-sm" data-action="clear-filters" data-target="tx-filters">Limpar</button>
                 </div>
                 <div class="table-scroll">
-                    <table>
+                    <table class="rtable">
                         <thead><tr><th>Data</th><th>Tipo</th><th class="r">Valor</th><th>Descrição</th><th>Registrado em</th><th><span class="sr-only">Ações</span></th></tr></thead>
                         <tbody id="tx-body"><tr><td colspan="6" class="empty">Carregando…</td></tr></tbody>
                     </table>

@@ -5,3 +5,6 @@ RedirectMatch 404 ^.*/(config|partials|storage|migrations|tools|tests)/.*$
 <FilesMatch "\.(sql|md|log|ini|bak)$|^\.">
     Require all denied
 </FilesMatch>
+
+# Manifesto do app (instalar na tela inicial)
+AddType application/manifest+json .webmanifest
