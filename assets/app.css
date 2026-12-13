@@ -386,6 +386,15 @@ dialog::backdrop { background: rgba(8, 7, 6, .72); backdrop-filter: blur(4px); }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+/* Exceção: recolher a barra lateral é um deslize curto que o próprio usuário acionou; sem ele a tela "pula".
+   (o Windows com "Efeitos de animação" desligados também cai na regra acima) */
+@media (prefers-reduced-motion: reduce) and (min-width: 861px) {
+    .app { transition: grid-template-columns .3s var(--ease) !important; }
+    .rail .brand, .rail .nav-item span, .rail .who-text { transition: opacity .2s var(--ease) !important; }
+    .rail-collapsed .rail-head .brand { transition: opacity .2s var(--ease), visibility 0s .2s !important; }
+    .rail .rail-toggle { transition: right .3s var(--ease) !important; }
+    .rail .rail-toggle .icon { transition: transform .3s var(--ease) !important; }
+}
 
 /* ── Responsivo ────────────────────────────────────────────── */
 @media (max-width: 1080px) {
