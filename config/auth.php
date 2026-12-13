@@ -55,8 +55,8 @@ if (isApiRequest()) {
         echo json_encode(['error' => 'Erro interno. Tente novamente.']);
     });
 } else {
-    header("Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; "
-        . "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+    header("Content-Security-Policy: default-src 'self'; script-src 'self'; "
+        . "style-src 'self'; font-src 'self'; "
         . "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 }
 

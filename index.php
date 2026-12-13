@@ -24,11 +24,9 @@ $avatar = fn(string $cls = '') => '<div class="avatar ' . $cls . '" data-avatar 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf" content="<?= csrfToken() ?>">
     <title>BetTracker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap">
     <link rel="stylesheet" href="assets/app.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+    <script src="assets/vendor/chart.umd.js" defer></script>
+    <script src="assets/vendor/qrcode.js" defer></script>
     <script src="assets/app.js" defer></script>
 </head>
 <body>

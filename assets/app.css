@@ -4,6 +4,15 @@
    mono tabular nos números, um único acento lima.
    ============================================================ */
 
+/* Fontes servidas pelo próprio site (sem Google Fonts: nenhum IP de visitante vai a terceiros) */
+@font-face { font-family: 'Geist'; font-weight: 400; font-display: swap; src: url(fonts/geist-sans-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 500; font-display: swap; src: url(fonts/geist-sans-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Geist'; font-weight: 600; font-display: swap; src: url(fonts/geist-sans-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Geist Mono'; font-weight: 400; font-display: swap; src: url(fonts/geist-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Geist Mono'; font-weight: 500; font-display: swap; src: url(fonts/geist-mono-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-display: swap; src: url(fonts/instrument-serif-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-display: swap; src: url(fonts/instrument-serif-latin-400-italic.woff2) format('woff2'); }
+
 :root {
     --bg:        #0f0e0c;
     --surface:   #161512;
