@@ -14,8 +14,8 @@
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <title><?= htmlspecialchars($title) ?> · BetTracker</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/app.css">
-    <script src="assets/auth.js" defer></script>
+    <link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
+    <script src="<?= asset('assets/auth.js') ?>" defer></script>
 </head>
 <body>
 <div class="auth">

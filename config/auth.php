@@ -101,6 +101,13 @@ function clearAttempts(string $bucket): void
     @unlink(attemptsFile($bucket));
 }
 
+// URL de um arquivo de assets/ com a data de alteração: a hospedagem manda o navegador guardar JS/CSS por 30 dias,
+// e sem isso o navegador usaria o script antigo com a página nova (o app trava até limpar o cache)
+function asset(string $path): string
+{
+    return $path . '?v=' . @filemtime(__DIR__ . '/../' . $path);
+}
+
 function isHttps(): bool
 {
     return ($_SERVER['HTTPS'] ?? '') === 'on'

@@ -37,9 +37,9 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
     <meta name="csrf" content="<?= csrfToken() ?>">
     <title>BetTracker</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/app.css">
-    <script src="assets/vendor/chart.umd.js" defer></script>
-    <script src="assets/app.js" defer></script>
+    <link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
+    <script src="<?= asset('assets/vendor/chart.umd.js') ?>" defer></script>
+    <script src="<?= asset('assets/app.js') ?>" defer></script>
 </head>
 <body>
 <div class="app<?= $railCollapsed ? ' rail-collapsed' : '' ?>">

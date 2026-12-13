@@ -12,8 +12,8 @@
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
     <title><?= htmlspecialchars($title) ?> · BetTracker</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="assets/app.css">
-    <?php foreach ($scripts ?? [] as $src): ?><script src="<?= htmlspecialchars($src) ?>" defer></script><?php endforeach; ?>
+    <link rel="stylesheet" href="<?= asset('assets/app.css') ?>">
+    <?php foreach ($scripts ?? [] as $src): ?><script src="<?= htmlspecialchars(asset($src)) ?>" defer></script><?php endforeach; ?>
 </head>
 <body>
 <div class="doc-page">
