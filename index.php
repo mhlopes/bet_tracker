@@ -16,6 +16,7 @@ $icon = fn(string $id, string $cls = '') => "<svg class=\"icon $cls\" aria-hidde
 $avatar = fn(string $cls = '') => '<div class="avatar ' . $cls . '" data-avatar aria-hidden="true">'
     . ($user['avatar'] ? '<img src="' . $e($user['avatar']) . '" alt="">' : $e(mb_strtoupper(mb_substr($user['nome'], 0, 1))))
     . '</div>';
+$railCollapsed = ($_COOKIE['bt_rail'] ?? '') === 'collapsed'; // lido no PHP para a barra já nascer recolhida, sem piscar
 $statusOptions = '<option value="Pending">Pendente</option><option value="Win">Green</option><option value="Loss">Red</option>'
     . '<option value="HalfWin">Meio green</option><option value="HalfLoss">Meio red</option>'
     . '<option value="Void">Anulada</option><option value="Cashout">Cashout</option>';
@@ -38,17 +39,22 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/app.css">
     <script src="assets/vendor/chart.umd.js" defer></script>
-    <script src="assets/vendor/qrcode.js" defer></script>
     <script src="assets/app.js" defer></script>
 </head>
 <body>
-<div class="app">
+<div class="app<?= $railCollapsed ? ' rail-collapsed' : '' ?>">
 
     <nav class="rail" aria-label="Principal">
-        <a class="brand" href="index.php"><svg class="icon"><use href="assets/icons.svg#mark"/></svg><span class="brand-name">Bet<em>tracker</em></span></a>
+        <div class="rail-head">
+            <a class="brand" href="index.php"><svg class="icon"><use href="assets/icons.svg#mark"/></svg><span class="brand-name">Bet<em>tracker</em></span></a>
+            <button class="btn btn-icon rail-toggle" data-action="toggle-rail" aria-expanded="<?= $railCollapsed ? 'false' : 'true' ?>"
+                    aria-label="<?= $railCollapsed ? 'Expandir menu' : 'Recolher menu' ?>"><?= $icon('chevron-left') ?></button>
+        </div>
 
         <button class="nav-item" data-page="dashboard"><?= $icon('dashboard') ?><span>Painel</span></button>
         <button class="nav-item" data-page="apostas"><?= $icon('list') ?><span>Apostas</span></button>
+        <!-- Só no celular: criar no meio da barra inferior, como no Instagram -->
+        <button class="nav-create" data-action="new-bet" aria-label="Nova aposta"><?= $icon('plus') ?></button>
         <button class="nav-item" data-page="analise"><?= $icon('chart') ?><span>Análise</span></button>
         <button class="nav-item" data-page="carteira"><?= $icon('wallet') ?><span>Carteira</span></button>
         <button class="nav-item" data-page="perfil"><?= $icon('user') ?><span>Perfil</span></button>
@@ -61,6 +67,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <span class="who-mail" data-user-email><?= $e($user['email']) ?></span>
                 </span>
             </button>
+            <a href="app.php" class="nav-item"><?= $icon('download') ?><span>Baixar o app</span></a>
             <a href="logout.php" class="nav-item"><?= $icon('logout') ?><span>Sair</span></a>
         </div>
     </nav>
@@ -84,7 +91,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                     <p id="greeting">&nbsp;</p>
                 </div>
                 <div class="head-actions">
-                    <button class="btn btn-primary" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
+                    <button class="btn btn-primary head-new" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
                 </div>
             </header>
 
@@ -150,7 +157,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             <header class="head">
                 <div><h1>Apostas</h1><p id="bets-count">&nbsp;</p></div>
                 <div class="head-actions">
-                    <button class="btn btn-primary" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
+                    <button class="btn btn-primary head-new" data-action="new-bet"><?= $icon('plus') ?>Nova aposta</button>
                 </div>
             </header>
             <div class="card table-card">
@@ -358,9 +365,8 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
             <div class="grid-2 even">
                 <div class="card">
                     <div class="card-head"><h2 class="card-title">Verificação em duas etapas</h2><span class="badge" id="twofa-badge"></span></div>
-                    <p class="card-text" id="twofa-text">Pede um código do aplicativo autenticador (Google Authenticator, Authy…) a cada login.</p>
+                    <p class="card-text">Ao entrar num aparelho novo, além da senha, você digita um código de 6 dígitos enviado ao seu e-mail. Depois disso o aparelho fica conectado até você sair.</p>
                     <div class="card-foot">
-                        <button class="btn btn-ghost" data-action="twofa-recovery" id="twofa-recovery-btn" hidden>Novos códigos de recuperação</button>
                         <button class="btn btn-ghost" data-action="twofa-disable" id="twofa-disable-btn" hidden>Desativar</button>
                         <button class="btn btn-primary" data-action="twofa-setup" id="twofa-setup-btn" hidden><?= $icon('shield') ?>Ativar</button>
                     </div>
@@ -373,6 +379,15 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                         <button class="btn btn-ghost danger-text" data-action="delete-account">Excluir conta</button>
                         <a class="btn btn-ghost" href="api/profile.php?action=export" download><?= $icon('download') ?>Baixar meus dados</a>
                     </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h2 class="card-title">App no celular</h2></div>
+                <p class="card-text">Instale o BetTracker na tela inicial do Android ou do iPhone: abre em tela cheia, como um aplicativo.</p>
+                <div class="card-foot">
+                    <a class="btn btn-ghost" href="termos.php">Termos e privacidade</a>
+                    <a class="btn btn-primary" href="app.php"><?= $icon('download') ?>Baixar o app</a>
                 </div>
             </div>
         </section>
@@ -498,7 +513,7 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
     </form>
 </dialog>
 
-<!-- ── DIALOG: CONFIRMAÇÃO SEGURA (senha / código / digitar) ── -->
+<!-- ── DIALOG: CONFIRMAÇÃO SEGURA (senha / digitar) ── -->
 <dialog id="secure-dialog" aria-labelledby="secure-title">
     <form id="secure-form" novalidate>
         <div class="dlg-head">
@@ -512,10 +527,6 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
                 <label for="s-senha">Senha atual</label>
                 <input type="password" id="s-senha" name="senha" autocomplete="current-password">
             </div>
-            <div class="field" data-secure="code">
-                <label for="s-code">Código do aplicativo</label>
-                <input type="text" id="s-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="code-input" placeholder="123456">
-            </div>
             <div class="field" data-secure="confirma">
                 <label for="s-confirma">Digite <strong>EXCLUIR</strong> para confirmar</label>
                 <input type="text" id="s-confirma" name="confirma" autocomplete="off">
@@ -524,34 +535,6 @@ $statusOptions = '<option value="Pending">Pendente</option><option value="Win">G
         <div class="dlg-foot">
             <button type="button" class="btn btn-ghost" data-action="close-dialog">Cancelar</button>
             <button type="submit" class="btn btn-primary" id="secure-submit">Confirmar</button>
-        </div>
-    </form>
-</dialog>
-
-<!-- ── DIALOG: ATIVAR 2FA ─────────────────────────────────── -->
-<dialog id="twofa-dialog" aria-labelledby="twofa-title">
-    <form id="twofa-form" novalidate>
-        <div class="dlg-head">
-            <h2 id="twofa-title">Ativar duas etapas</h2>
-            <button type="button" class="btn btn-icon" data-action="close-dialog" aria-label="Fechar"><?= $icon('x') ?></button>
-        </div>
-        <div class="dlg-body single" data-step="scan">
-            <p class="card-text">1. Abra seu aplicativo autenticador e escaneie o QR code (ou digite a chave).</p>
-            <div class="qr" id="twofa-qr"></div>
-            <code class="secret" id="twofa-secret"></code>
-            <div class="field">
-                <label for="twofa-code">2. Digite o código de 6 dígitos que aparece no aplicativo</label>
-                <input type="text" id="twofa-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="code-input" placeholder="123456" required>
-            </div>
-        </div>
-        <div class="dlg-body single" data-step="codes" hidden>
-            <div class="alert alert-warn">Guarde estes códigos de recuperação num lugar seguro. Cada um entra <strong>uma vez</strong> se você perder o celular. Eles não serão mostrados de novo.</div>
-            <ol class="recovery" id="twofa-recovery"></ol>
-            <button type="button" class="btn btn-ghost btn-sm" data-action="copy-recovery">Copiar códigos</button>
-        </div>
-        <div class="dlg-foot">
-            <button type="button" class="btn btn-ghost" data-action="close-dialog" id="twofa-cancel">Cancelar</button>
-            <button type="submit" class="btn btn-primary" id="twofa-submit">Ativar</button>
         </div>
     </form>
 </dialog>

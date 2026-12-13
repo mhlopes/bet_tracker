@@ -9,10 +9,8 @@
 //   POST   ?action=senha         {senha_atual, nova, confirma}
 //   POST   ?action=avatar        multipart, campo "avatar" (JPG/PNG/WebP até 2 MB)
 //   DELETE ?action=avatar        remove a foto
-//   POST   ?action=2fa-setup     {senha}  → segredo + URI para o QR (ainda não ativa)
-//   POST   ?action=2fa-enable    {code}   → ativa e devolve os códigos de recuperação
-//   POST   ?action=2fa-disable   {senha, code}
-//   POST   ?action=2fa-recovery  {senha}  → gera novos códigos de recuperação
+//   POST   ?action=2fa-enable    {senha}  → login passa a pedir o código enviado por e-mail (exige e-mail confirmado)
+//   POST   ?action=2fa-disable   {senha}
 //   POST   ?action=excluir       {senha, confirma: "EXCLUIR"}
 // ============================================================
 
@@ -20,7 +18,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../config/account.php';
-require_once __DIR__ . '/../config/totp.php';
 
 requireAuth();
 
@@ -36,7 +33,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 function loadUser(PDO $pdo, int $uid): array
 {
     $stmt = $pdo->prepare('SELECT id, nome, email, email_verified_at, senha_hash, banca_inicial, unidade, avatar,
-                                  totp_secret, totp_last_step, totp_recovery, created_at
+                                  twofa_email, termos_aceitos_em, termos_versao, created_at
                            FROM usuarios WHERE id = ?');
     $stmt->execute([$uid]);
     return $stmt->fetch();
@@ -54,8 +51,7 @@ function publicProfile(PDO $pdo, array $u): array
         'banca_inicial' => $u['banca_inicial'],
         'unidade'       => $u['unidade'],
         'avatar'        => avatarUrl($u['avatar']),
-        'twofa'         => $u['totp_secret'] !== null,
-        'recovery_left' => count(json_decode((string)$u['totp_recovery'], true) ?: []),
+        'twofa'         => (bool)$u['twofa_email'],
         'created_at'    => $u['created_at'],
     ];
 }
@@ -81,7 +77,9 @@ $user = loadUser($pdo, $uid);
 if ($method === 'GET' && $action === 'export') {
     $q = fn(string $sql) => (function () use ($pdo, $sql, $uid) { $s = $pdo->prepare($sql); $s->execute([$uid]); return $s->fetchAll(); })();
     $profile = publicProfile($pdo, $user);
-    unset($profile['avatar'], $profile['pending_email'], $profile['recovery_left']);
+    unset($profile['avatar'], $profile['pending_email']);
+    $profile['termos_aceitos_em'] = $user['termos_aceitos_em'];
+    $profile['termos_versao']     = $user['termos_versao'];
     $bets = $q('SELECT id, bet_date, event_name, sport, bookmaker, market, is_multiple, stake, odd, status, profit, notes, created_at
                 FROM bets WHERE usuario_id = ? ORDER BY bet_date, id');
     $sels = $q('SELECT s.bet_id, s.event_name, s.market, s.odd FROM bet_selections s JOIN bets b ON b.id = s.bet_id
@@ -205,53 +203,18 @@ if ($method === 'DELETE' && $action === 'avatar') {
     respond(['avatar' => null]);
 }
 
-// ── 2FA ──────────────────────────────────────────────────────
-if ($method === 'POST' && $action === '2fa-setup') {
-    if ($user['totp_secret']) respond(['error' => 'A verificação em duas etapas já está ativa.'], 422);
+// ── 2FA (código por e-mail) ────────────────────────────────────
+if ($method === 'POST' && ($action === '2fa-enable' || $action === '2fa-disable')) {
+    $on = $action === '2fa-enable';
+    if ((bool)$user['twofa_email'] === $on) respond(['error' => 'A verificação em duas etapas já está ' . ($on ? 'ativa.' : 'desativada.')], 422);
+    if ($on && !$user['email_verified_at']) respond(['error' => 'Confirme seu e-mail antes: é para ele que o código de login vai.'], 422);
     requirePassword($user, jsonBody()['senha'] ?? '');
-    // O segredo fica só na sessão até o usuário provar que o aplicativo gera o código certo
-    $_SESSION['totp_setup'] = totpNewSecret();
-    respond(['secret' => $_SESSION['totp_setup'], 'uri' => totpUri($_SESSION['totp_setup'], $user['email'])]);
-}
-
-if ($method === 'POST' && $action === '2fa-enable') {
-    $secret = $_SESSION['totp_setup'] ?? null;
-    if (!$secret || $user['totp_secret']) respond(['error' => 'Comece a configuração novamente.'], 422);
-    $step = totpVerify($secret, (string)(jsonBody()['code'] ?? ''));
-    if (!$step) respond(['error' => 'Código incorreto. Confira o horário do celular e tente de novo.'], 422);
-
-    $codes = recoveryCodesNew();
-    $pdo->prepare('UPDATE usuarios SET totp_secret = ?, totp_last_step = ?, totp_recovery = ? WHERE id = ?')
-        ->execute([$secret, $step, json_encode(array_map('recoveryHash', $codes)), $uid]);
-    unset($_SESSION['totp_setup']);
-    sendMail($user['email'], 'Verificação em duas etapas ativada — BetTracker',
-        "Olá, " . firstName($user['nome']) . ".\n\nA verificação em duas etapas foi ativada na sua conta em " . date('d/m/Y \à\s H:i') . ".\n\n"
-        . "Se NÃO foi você, redefina sua senha imediatamente.\n");
-    respond(['recovery_codes' => $codes]);
-}
-
-if ($method === 'POST' && $action === '2fa-disable') {
-    $b = jsonBody();
-    if (!$user['totp_secret']) respond(['error' => 'A verificação em duas etapas não está ativa.'], 422);
-    requirePassword($user, $b['senha'] ?? '');
-    $lastStep = $user['totp_last_step'] !== null ? (int)$user['totp_last_step'] : null;
-    if (!totpVerify($user['totp_secret'], (string)($b['code'] ?? ''), $lastStep)) {
-        recordAttempt('profile_pwd', 900);
-        respond(['error' => 'Código do aplicativo incorreto.'], 422);
-    }
-    $pdo->prepare('UPDATE usuarios SET totp_secret = NULL, totp_last_step = NULL, totp_recovery = NULL WHERE id = ?')->execute([$uid]);
-    sendMail($user['email'], 'Verificação em duas etapas desativada — BetTracker',
-        "Olá, " . firstName($user['nome']) . ".\n\nA verificação em duas etapas foi DESATIVADA na sua conta em " . date('d/m/Y \à\s H:i') . ".\n\n"
+    $pdo->prepare('UPDATE usuarios SET twofa_email = ?, login_token_hash = NULL, login_token_expires = NULL WHERE id = ?')->execute([(int)$on, $uid]);
+    sendMail($user['email'], 'Verificação em duas etapas ' . ($on ? 'ativada' : 'desativada') . ' — BetTracker',
+        "Olá, " . firstName($user['nome']) . ".\n\nA verificação em duas etapas foi " . ($on ? 'ativada' : 'DESATIVADA')
+        . " na sua conta em " . date('d/m/Y \à\s H:i') . ".\n\n"
         . "Se NÃO foi você, redefina sua senha imediatamente.\n");
     respond(['success' => true]);
-}
-
-if ($method === 'POST' && $action === '2fa-recovery') {
-    if (!$user['totp_secret']) respond(['error' => 'A verificação em duas etapas não está ativa.'], 422);
-    requirePassword($user, jsonBody()['senha'] ?? '');
-    $codes = recoveryCodesNew();
-    $pdo->prepare('UPDATE usuarios SET totp_recovery = ? WHERE id = ?')->execute([json_encode(array_map('recoveryHash', $codes)), $uid]);
-    respond(['recovery_codes' => $codes]);
 }
 
 // ── Exclusão da conta ────────────────────────────────────────

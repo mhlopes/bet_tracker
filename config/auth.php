@@ -11,30 +11,38 @@ require_once __DIR__ . '/database.php';
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
-const SESSION_IDLE_SECONDS = 7200; // 2h sem atividade → logout
+// Sessão fica salva até o usuário sair (ou trocar a senha). 400 dias é o máximo que os navegadores aceitam no cookie.
+const SESSION_LIFETIME = 400 * 86400;
 
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');      // rejeita IDs de sessão não emitidos pelo servidor
     ini_set('session.use_only_cookies', '1');
+    // Pasta própria: a limpeza da pasta padrão do servidor (24 min no PHP) apagaria as sessões longas
+    $sessDir = __DIR__ . '/../storage/sessions';
+    if (!is_dir($sessDir)) mkdir($sessDir, 0700, true);
+    session_save_path($sessDir);
+    ini_set('session.gc_maxlifetime', (string)SESSION_LIFETIME);
     // Nome e path próprios: sem isso o PHPSESSID (path=/) é o MESMO arquivo de sessão
     // de qualquer outro app no domínio, que passa a ler/gravar user_id, e-mail e CSRF daqui.
     session_name('bettracker_sid');
     session_set_cookie_params([
-        'lifetime' => 0,
+        'lifetime' => SESSION_LIFETIME,
         'path'     => appBasePath(),
         'secure'   => isHttps(),
         'httponly' => true,
-        'samesite' => 'Strict',
+        // Lax: abrir o app por um link (e-mail, favoritos de outro site) mantém o login. Os POSTs são protegidos pelo CSRF.
+        'samesite' => 'Lax',
     ]);
     session_start();
 }
 
-// Expira sessão ociosa
-if (!empty($_SESSION['user_id']) && time() - ($_SESSION['last_seen'] ?? 0) > SESSION_IDLE_SECONDS) {
-    $_SESSION = [];
-    session_regenerate_id(true);
+// Renova o prazo do cookie uma vez por dia de uso: só expira depois de 400 dias sem abrir o app
+if (!empty($_SESSION['user_id']) && time() - ($_SESSION['cookie_at'] ?? 0) > 86400) {
+    $params = session_get_cookie_params();
+    unset($params['lifetime']);
+    setcookie(session_name(), session_id(), ['expires' => time() + SESSION_LIFETIME] + $params);
+    $_SESSION['cookie_at'] = time();
 }
-$_SESSION['last_seen'] = time();
 
 if (empty($_SESSION['csrf'])) {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));

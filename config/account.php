@@ -8,6 +8,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/mailer.php';
 
 const EMAIL_TOKEN_TTL_HOURS = 48;
+const TERMS_VERSION = '2026-12-13'; // mude a data ao alterar termos.php: o cadastro grava qual versão foi aceita
 
 // Link absoluto a partir do APP_URL configurado (nunca do Host da requisição). null = não configurado.
 function appUrl(string $path): ?string
@@ -64,4 +65,27 @@ function notifyEmailChangeRequested(string $oldEmail, string $newEmail, string $
         . "Foi pedida a troca do e-mail da sua conta no BetTracker para: $newEmail\n"
         . "A troca só acontece depois que o novo endereço for confirmado.\n\n"
         . "Se NÃO foi você, troque sua senha imediatamente (isso também cancela o pedido).\n");
+}
+
+const LOGIN_CODE_TTL_MIN = 15;
+
+// 2ª etapa do login: código de 6 dígitos por e-mail. Um novo pedido invalida o anterior.
+function sendLoginCode(PDO $pdo, array $u): bool
+{
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    $pdo->prepare('UPDATE usuarios SET login_token_hash = ?, login_token_expires = NOW() + INTERVAL ' . LOGIN_CODE_TTL_MIN . ' MINUTE WHERE id = ?')
+        ->execute([loginCodeHash((int)$u['id'], $code), $u['id']]);
+
+    return sendMail($u['email'], "$code é seu código do BetTracker",
+        "Olá, " . firstName($u['nome']) . ".\n\n"
+        . "Alguém (provavelmente você) digitou a senha certa da sua conta no BetTracker em " . date('d/m/Y \à\s H:i') . ".\n\n"
+        . "Seu código para entrar: $code\n\n"
+        . "Vale por " . LOGIN_CODE_TTL_MIN . " minutos e só uma vez.\n\n"
+        . "Se NÃO foi você, não passe o código para ninguém e troque sua senha: ela pode ter vazado.\n");
+}
+
+// Atrelado ao usuário: o mesmo código em contas diferentes não gera o mesmo hash
+function loginCodeHash(int $uid, string $code): string
+{
+    return hash('sha256', "$uid:$code");
 }

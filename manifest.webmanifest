@@ -3,6 +3,7 @@
   "short_name": "BetTracker",
   "description": "Controle de apostas, banca e resultados.",
   "lang": "pt-BR",
+  "id": "./",
   "start_url": "index.php",
   "scope": "./",
   "display": "standalone",

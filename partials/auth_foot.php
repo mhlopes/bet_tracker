@@ -1,4 +1,5 @@
         </div>
+        <?php require __DIR__ . '/legal_links.php'; ?>
     </section>
     <aside class="auth-art" aria-hidden="true">
         <div class="ticket">

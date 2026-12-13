@@ -37,6 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['banca'] = 'Banca inicial deve ser maior que zero.';
     }
 
+    if (($_POST['termos'] ?? '') !== '1') {
+        $errors['termos'] = 'Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.';
+    }
+
     // A checagem de e-mail duplicado revela quem tem conta: limita por IP para impedir varredura em massa
     if (!$errors && count(recentAttempts('register', 3600)) >= 10) {
         $errors['form'] = 'Muitas tentativas de cadastro. Tente novamente mais tarde.';
@@ -53,8 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         $hash = password_hash($senha, PASSWORD_ARGON2ID);
         try {
-            $pdo->prepare('INSERT INTO usuarios (nome, email, senha_hash, banca_inicial) VALUES (?, ?, ?, ?)')
-                ->execute([$nome, $email, $hash, round($banca, 2)]);
+            // Guarda quando e qual versão dos termos foi aceita: é a prova do consentimento (LGPD, art. 8º)
+            $pdo->prepare('INSERT INTO usuarios (nome, email, senha_hash, banca_inicial, termos_aceitos_em, termos_versao) VALUES (?, ?, ?, ?, NOW(), ?)')
+                ->execute([$nome, $email, $hash, round($banca, 2), TERMS_VERSION]);
         } catch (PDOException $e) {
             if ($e->errorInfo[1] !== 1062) throw $e; // corrida no UNIQUE(email)
             $errors['email'] = 'Este e-mail já está cadastrado.';
@@ -133,6 +138,14 @@ require __DIR__ . '/partials/auth_head.php';
             <input type="number" id="banca_inicial" name="banca_inicial" inputmode="decimal"
                    value="<?= old('banca_inicial', '1000') ?>" step="0.01" min="1" required <?= invalidAttr($errors, 'banca') ?>>
             <?= fieldError($errors, 'banca') ?>
+        </div>
+
+        <div class="field">
+            <label class="check">
+                <input type="checkbox" name="termos" value="1" required <?= ($_POST['termos'] ?? '') === '1' ? 'checked' : '' ?> <?= invalidAttr($errors, 'termos') ?>>
+                <span>Tenho 18 anos ou mais e li e aceito os <a href="termos.php" target="_blank">Termos de Uso e a Política de Privacidade</a>, incluindo quais dados são coletados e para quê.</span>
+            </label>
+            <?= fieldError($errors, 'termos') ?>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block">Criar conta</button>

@@ -448,8 +448,8 @@ async function loadBets() {
             <td class="num r" data-label="Odd">${fmtOdd(b.odd)}</td>
             <td data-label="Status">${tag(b.status)}</td>
             <td class="num r ${tone(b.profit)}" data-label="Lucro">${b.status === 'Pending' ? '—' : signed(b.profit)}</td>
-            <td class="actions">${b.status === 'Pending' ? resolveButtons(b.id) : `
-                <button class="btn btn-icon" data-action="edit-bet" data-id="${b.id}" aria-label="Editar">${icon('pencil', 'icon-sm')}</button>`}
+            <td class="actions">${b.status === 'Pending' ? resolveButtons(b.id) : ''}
+                <button class="btn btn-icon" data-action="edit-bet" data-id="${b.id}" aria-label="Editar">${icon('pencil', 'icon-sm')}</button>
                 <button class="btn btn-icon danger" data-action="delete-bet" data-id="${b.id}" aria-label="Excluir">${icon('trash', 'icon-sm')}</button>
             </td></tr>`).join('')
             : '<tr><td colspan="7" class="empty">Nenhuma aposta encontrada.</td></tr>';
@@ -725,10 +725,6 @@ function paintAccount(p) {
     tb.className = `badge ${p.twofa ? 'ok' : ''}`;
     $('#twofa-setup-btn').hidden = p.twofa;
     $('#twofa-disable-btn').hidden = !p.twofa;
-    $('#twofa-recovery-btn').hidden = !p.twofa;
-    $('#twofa-text').textContent = p.twofa
-        ? `Ativa. Códigos de recuperação restantes: ${p.recovery_left}.`
-        : 'Pede um código do aplicativo autenticador (Google Authenticator, Authy…) a cada login.';
 }
 
 async function loadProfile() {
@@ -862,74 +858,32 @@ secureForm.addEventListener('submit', async e => {
     }
 });
 
-// ── 2FA ──────────────────────────────────────────────────────
-const twofaDlg = $('#twofa-dialog');
-const twofaForm = $('#twofa-form');
-let recoveryCodes = [];
-
-function twofaStep(step) {
-    $$('[data-step]', twofaForm).forEach(el => { el.hidden = el.dataset.step !== step; });
-    $('#twofa-code').required = step === 'scan';
-    $('#twofa-submit').textContent = step === 'scan' ? 'Ativar' : 'Guardei os códigos';
-    $('#twofa-cancel').hidden = step === 'codes';
-    $('#twofa-title').textContent = step === 'scan' ? 'Ativar duas etapas' : 'Códigos de recuperação';
+// ── Barra lateral recolhível ─────────────────────────────────
+// Recolhida, cada item mostra o nome ao passar o mouse
+function railTitles(collapsed) {
+    $$('.rail .nav-item').forEach(a => collapsed ? a.title = a.textContent.trim() : a.removeAttribute('title'));
 }
 
-function showRecovery(codes) {
-    recoveryCodes = codes;
-    $('#twofa-recovery').innerHTML = codes.map(c => `<li class="num">${esc(c)}</li>`).join('');
-    twofaStep('codes');
-    if (!twofaDlg.open) twofaDlg.showModal();
+function toggleRail(btn) {
+    const collapsed = $('.app').classList.toggle('rail-collapsed');
+    btn.setAttribute('aria-expanded', !collapsed);
+    btn.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu');
+    railTitles(collapsed);
+    // Cookie (e não localStorage) para o PHP já desenhar a barra no estado certo
+    document.cookie = `bt_rail=${collapsed ? 'collapsed' : 'open'}; path=/; max-age=${400 * 86400}; samesite=lax`;
 }
+railTitles($('.app').classList.contains('rail-collapsed'));
 
-function twofaSetup() {
+// ── 2FA (código por e-mail) ────────────────────────────────────
+function twofaToggle(on) {
     askSecure({
-        title: 'Ativar duas etapas', text: 'Confirme sua senha para começar.', fields: ['senha'], submit: 'Continuar',
+        title: on ? 'Ativar duas etapas' : 'Desativar duas etapas',
+        text: on ? 'Ao entrar num aparelho novo, você vai digitar um código de 6 dígitos enviado ao seu e-mail.' : 'Sua conta volta a pedir só a senha.',
+        fields: ['senha'], submit: on ? 'Ativar' : 'Desativar', danger: !on,
         action: async ({ senha }) => {
-            const r = await api('api/profile.php?action=2fa-setup', { method: 'POST', body: { senha } });
-            twofaForm.reset();
-            const qr = qrcode(0, 'M');
-            qr.addData(r.uri);
-            qr.make();
-            $('#twofa-qr').innerHTML = qr.createSvgTag({ cellSize: 5, margin: 4, scalable: true });
-            $('#twofa-secret').textContent = r.secret.match(/.{1,4}/g).join(' ');
-            twofaStep('scan');
-            setTimeout(() => twofaDlg.showModal()); // abre depois que o diálogo de senha fechar
-        },
-    });
-}
-
-twofaForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    if ($('[data-step=codes]', twofaForm).hidden === false) { twofaDlg.close(); return loadProfile(); }
-    if (!twofaForm.reportValidity()) return;
-    const btn = $('#twofa-submit');
-    btn.disabled = true;
-    try {
-        const r = await api('api/profile.php?action=2fa-enable', { method: 'POST', body: { code: $('#twofa-code').value } });
-        showRecovery(r.recovery_codes);
-        toast('Verificação em duas etapas ativada.');
-    } catch (err) { toast(err.message, 'error'); } finally { btn.disabled = false; }
-});
-
-function twofaDisable() {
-    askSecure({
-        title: 'Desativar duas etapas', text: 'Sua conta volta a pedir só a senha. Confirme com a senha e um código do aplicativo.',
-        fields: ['senha', 'code'], submit: 'Desativar', danger: true,
-        action: async v => {
-            await api('api/profile.php?action=2fa-disable', { method: 'POST', body: v });
-            toast('Verificação em duas etapas desativada.');
+            await api(`api/profile.php?action=2fa-${on ? 'enable' : 'disable'}`, { method: 'POST', body: { senha } });
+            toast(`Verificação em duas etapas ${on ? 'ativada' : 'desativada'}.`);
             loadProfile();
-        },
-    });
-}
-
-function twofaRecovery() {
-    askSecure({
-        title: 'Novos códigos', text: 'Os códigos de recuperação antigos deixam de valer.', fields: ['senha'], submit: 'Gerar',
-        action: async ({ senha }) => {
-            const r = await api('api/profile.php?action=2fa-recovery', { method: 'POST', body: { senha } });
-            setTimeout(() => showRecovery(r.recovery_codes));
         },
     });
 }
@@ -978,11 +932,10 @@ document.addEventListener('click', e => {
         case 'open-wallet':      return openWallet();
         case 'remove-avatar':    return removeAvatar();
         case 'resend-verify':    return resendVerify(el);
-        case 'twofa-setup':      return twofaSetup();
-        case 'twofa-disable':    return twofaDisable();
-        case 'twofa-recovery':   return twofaRecovery();
+        case 'toggle-rail':      return toggleRail(el);
+        case 'twofa-setup':      return twofaToggle(true);
+        case 'twofa-disable':    return twofaToggle(false);
         case 'delete-account':   return deleteAccount();
-        case 'copy-recovery':    return navigator.clipboard.writeText(recoveryCodes.join('\n')).then(() => toast('Códigos copiados.'));
         case 'export-csv':       return download(`api/bets.php?${new URLSearchParams({ format: 'csv', ...betParams() })}`);
         case 'add-selection':    return $('input', addSelection()).focus();
         case 'remove-selection': el.closest('.sel-row').remove(); return updatePreview();

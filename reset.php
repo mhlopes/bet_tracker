@@ -14,7 +14,7 @@ $reset = false;
 
 if (preg_match('/^[a-f0-9]{64}$/', $token)) {
     $stmt = $pdo->prepare(
-        'SELECT r.id AS reset_id, u.id, u.nome, u.email, u.avatar, u.email_verified_at, u.totp_secret
+        'SELECT r.id AS reset_id, u.id, u.nome, u.email, u.avatar, u.email_verified_at
          FROM password_resets r JOIN usuarios u ON u.id = r.usuario_id
          WHERE r.token_hash = ? AND r.expires_at > NOW()'
     );
@@ -45,13 +45,7 @@ if ($reset && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
         clearAttempts('login');
         notifyPasswordChanged($reset['email'], $reset['nome']);
-        // Com 2FA ativo, o link do e-mail não basta para entrar: precisa do código do aplicativo
-        if ($reset['totp_secret']) {
-            $_SESSION = ['csrf' => bin2hex(random_bytes(32))];
-            session_regenerate_id(true);
-            header('Location: login.php?reset=1');
-            exit;
-        }
+        // Com 2FA por e-mail, este link já provou a posse do e-mail: pedir o código não acrescentaria segurança
         loginUser([...$reset, 'senha_hash' => $hash]); // sessões antigas caem pela troca de senha (pwd_sig)
         header('Location: index.php?senha=1');
         exit;

@@ -52,7 +52,7 @@ switch ($_SERVER['REQUEST_METHOD']) {
         $body  = jsonBody();
         $tipo  = $body['tipo'] ?? '';
         $valor = filter_var($body['valor'] ?? null, FILTER_VALIDATE_FLOAT);
-        $desc  = trim((string)($body['descricao'] ?? ''));
+        $desc  = is_string($body['descricao'] ?? null) ? trim($body['descricao']) : '';
         $data  = $body['data'] ?? date('Y-m-d');
 
         if (!in_array($tipo, TX_TIPOS, true))                respond(['error' => 'Tipo inválido.'], 422);

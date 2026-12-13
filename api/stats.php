@@ -96,7 +96,7 @@ $stmt = $pdo->prepare("
     SELECT
         DATE_FORMAT(bet_date, '%Y-%m') AS month,
         COALESCE(SUM(profit), 0)       AS profit,
-        COALESCE(SUM(stake), 0)        AS staked,
+        COALESCE(SUM(CASE WHEN status != 'Void' THEN stake END), 0) AS staked, -- base do ROI: anulada não conta (igual ao ROI geral)
         SUM(status != 'Pending')       AS bets,
         SUM(status IN ('Win','HalfWin')) AS wins
     FROM bets

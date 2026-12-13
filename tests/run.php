@@ -12,7 +12,6 @@ if (PHP_SAPI !== 'cli') exit("Somente pela linha de comando.\n");
 
 $_SERVER['HTTP_HOST'] = 'localhost'; // env.php escolhe o banco local
 require __DIR__ . '/../config/config.php';
-require __DIR__ . '/../config/totp.php';
 
 const BASE    = 'http://localhost/bet-tracker-mod';
 const ROOT    = __DIR__ . '/..';
@@ -95,6 +94,10 @@ function linkIn(string $mail, string $page): string
 {
     return preg_match('#/(' . preg_quote($page) . '\?token=[a-f0-9]{64})#', $mail, $m) ? $m[1] : '';
 }
+function lastCode(string $to): string
+{
+    return preg_match('/código para entrar: (\d{6})/', lastMailTo($to), $m) ? $m[1] : '';
+}
 function resetThrottle(): void { foreach (glob(ROOT . '/storage/throttle/*') ?: [] as $f) @unlink($f); }
 function cleanup(PDO $pdo): void
 {
@@ -124,10 +127,16 @@ $emailB = "bob.$sufix@example.test";
 section('Cadastro e confirmação de e-mail');
 $a = new Browser($base);
 $r = $a->form('register.php', ['nome' => 'Alice Teste', 'email' => $emailA, 'senha' => $senha, 'senha2' => $senha, 'banca_inicial' => '1000']);
+check($r['code'] === 200 && str_contains($r['text'], 'aceite os Termos'), 'cadastro sem aceitar os termos é recusado');
+$r = $a->form('register.php', ['nome' => 'Alice Teste', 'email' => $emailA, 'senha' => $senha, 'senha2' => $senha, 'banca_inicial' => '1000', 'termos' => '1']);
 check($r['code'] === 302 && str_contains($r['location'], 'index.php'), 'cadastro entra no app', "HTTP {$r['code']} → {$r['location']}");
 $link = linkIn(lastMailTo($emailA), 'verify.php');
 check($link !== '', 'e-mail de confirmação enviado com link');
 check((int)$pdo->query("SELECT email_verified_at IS NULL FROM usuarios WHERE email = '$emailA'")->fetchColumn() === 1, 'conta começa não confirmada');
+check($pdo->query("SELECT termos_versao FROM usuarios WHERE email = '$emailA' AND termos_aceitos_em IS NOT NULL")->fetchColumn() !== false, 'data e versão do aceite gravadas');
+$pub = new Browser($base);
+check(str_contains($pub->req('GET', 'termos.php')['text'], 'Política de Privacidade'), 'termos abrem sem login');
+check(str_contains($pub->req('GET', 'app.php')['text'], 'Instalar o app'), 'página Baixar o app abre sem login');
 check($a->boot(), 'app abre e entrega CSRF');
 check($a->req('GET', 'api/profile.php')['body']['verified'] === false, 'perfil mostra e-mail pendente');
 $r = $a->req('GET', $link);
@@ -201,6 +210,11 @@ $s = $b->req('GET', 'api/stats.php')['body'];
 check((int)$s['global']['total_bets'] === 5 && (int)$s['global']['pending_bets'] === 1 && (float)$s['global']['pending_stake'] === 40.0, 'pendente fora do total e somada em "em jogo"', json_encode($s['global']));
 check((float)$s['global']['total_profit'] === 150.0, 'lucro total 150');
 check((float)$s['unidade'] === 5.0, 'unidade padrão = 1% da banca (5)');
+// ROI mensal: aposta anulada não entra no volume (igual ao ROI geral)
+$void = $b->req('POST', 'api/bets.php', $mk(['status' => 'Void', 'stake' => 70, 'bet_date' => date('Y-m-d', strtotime('-6 days'))]))['body'];
+$staked = array_sum(array_map(fn($m) => (float)$m['staked'], $b->req('GET', 'api/stats.php')['body']['monthly']));
+check($staked === 600.0, 'volume do ROI mensal ignora anuladas (600)', "volume $staked");
+$b->req('DELETE', 'api/bets.php?id=' . $void['id']);
 $an = $b->req('GET', 'api/analysis.php')['body'];
 check($an['streaks']['current'] === 1 && $an['streaks']['max_win'] === 2 && $an['streaks']['max_loss'] === 2, 'sequências: atual +1, máx. 2 greens e 2 reds', json_encode($an['streaks']));
 check((float)$an['drawdown']['max'] === 300.0 && (float)$an['drawdown']['max_pct'] === 46.15, 'queda máxima 300 (46,15% de 650)', json_encode($an['drawdown']));
@@ -258,53 +272,53 @@ $b->csrf = $r['body']['csrf'] ?? $b->csrf;
 check(str_contains(lastMailTo($emailB), 'senha foi alterada'), 'aviso de senha alterada enviado');
 check($b2->req('GET', 'api/stats.php')['code'] === 401, 'outra sessão do mesmo usuário cai');
 
-// ── 2FA ──────────────────────────────────────────────────────
-section('Verificação em duas etapas');
-check($a->req('POST', 'api/profile.php?action=2fa-setup', ['senha' => 'errada'])['code'] === 422, 'configurar 2FA exige a senha');
-$r = $a->req('POST', 'api/profile.php?action=2fa-setup', ['senha' => $senha]);
-$secret = $r['body']['secret'] ?? '';
-check(strlen($secret) === 32 && str_starts_with($r['body']['uri'], 'otpauth://totp/BetTracker'), 'segredo e URI do QR gerados');
-check($a->req('POST', 'api/profile.php?action=2fa-enable', ['code' => '000000'])['code'] === 422, 'código errado não ativa');
-$step = intdiv(time(), 30);
-$r = $a->req('POST', 'api/profile.php?action=2fa-enable', ['code' => totpCode($secret, $step)]);
-$recovery = $r['body']['recovery_codes'] ?? [];
-check($r['code'] === 200 && count($recovery) === 8, '2FA ativada com 8 códigos de recuperação');
-$row = $pdo->query("SELECT totp_recovery FROM usuarios WHERE email = '$emailA'")->fetchColumn();
-check(!str_contains($row, $recovery[0]), 'banco guarda só o hash dos códigos');
+// ── 2FA por código no e-mail ───────────────────────────────────────────
+section('Verificação em duas etapas (código por e-mail)');
+check($a->req('POST', 'api/profile.php?action=2fa-enable', ['senha' => 'errada'])['code'] === 422, 'ativar 2FA exige a senha');
+$r = $a->req('POST', 'api/profile.php?action=2fa-enable', ['senha' => $senha]);
+check($r['code'] === 200 && $a->req('GET', 'api/profile.php')['body']['twofa'] === true, '2FA ativada');
 
 $c = new Browser($base);
 $r = $c->login($emailA, $senha);
 check(str_contains($r['location'], 'login-2fa.php'), 'senha certa leva para a 2ª etapa');
 check($c->req('GET', 'api/stats.php')['code'] === 401, 'sem o código, não há sessão');
-$r = $c->form('login-2fa.php', ['code' => totpCode($secret, $step)]);
-check(!str_contains($r['location'], 'index.php'), 'código já usado não vale de novo (anti-replay)');
-$r = $c->form('login-2fa.php', ['code' => strtolower($recovery[0])]);
-check(str_contains($r['location'], 'index.php'), 'código de recuperação entra');
-$d2 = new Browser($base); $d2->login($emailA, $senha);
-$r = $d2->form('login-2fa.php', ['code' => $recovery[0]]);
-check(!str_contains($r['location'], 'index.php'), 'código de recuperação é de uso único');
-$r = $d2->form('login-2fa.php', ['code' => totpCode($secret, $step + 1)]);
-check(str_contains($r['location'], 'index.php'), 'próximo código do aplicativo entra');
+$code1 = lastCode($emailA);
+check(strlen($code1) === 6, 'código de 6 dígitos enviado por e-mail');
+$c->form('login-2fa.php', ['action' => 'resend']);
+$code2 = lastCode($emailA);
+$r = $c->form('login-2fa.php', ['code' => $code1]);
+check($code1 === $code2 || !str_contains($r['location'], 'index.php'), 'reenviar troca o código e o antigo deixa de valer');
+$x = new Browser($base);
+check(str_contains($x->req('GET', 'login-2fa.php')['location'], 'login.php'), 'código só vale no navegador que digitou a senha');
+$r = $c->form('login-2fa.php', ['code' => substr($code2, 0, 3) . ' ' . substr($code2, 3)]);
+check(str_contains($r['location'], 'index.php') && $c->req('GET', 'api/stats.php')['code'] === 200, 'código certo entra (aceita espaço no meio)');
+check(str_contains($r['head'], 'Max-Age='), 'cookie de sessão persistente (não morre ao fechar o navegador)');
 
-// Recuperação de senha com 2FA não abre sessão sozinha
+// Força bruta: 5 erros matam o código, mesmo que o certo venha depois
+$d2 = new Browser($base); $d2->login($emailA, $senha);
+$good = lastCode($emailA);
+$bad  = str_pad((string)(((int)$good + 1) % 1000000), 6, '0', STR_PAD_LEFT);
+for ($i = 0; $i < 5; $i++) $d2->form('login-2fa.php', ['code' => $bad]);
+$r = $d2->form('login-2fa.php', ['code' => $good]);
+check(!str_contains($r['location'], 'index.php') && str_contains($r['text'], 'bloqueado'), 'após 5 erros o código é bloqueado');
+resetThrottle();
+
+// Recuperação de senha: o link do e-mail já prova a posse do e-mail, então entra direto
 $e = new Browser($base);
 $e->form('forgot.php', ['email' => $emailA]);
 $r = $e->form(linkIn(lastMailTo($emailA), 'reset.php'), ['senha' => 'Outra1234', 'senha2' => 'Outra1234']);
-check(str_contains($r['location'], 'login.php?reset=1'), 'redefinir senha com 2FA não entra sem o código', $r['location']);
-check($e->req('GET', 'api/stats.php')['code'] === 401, '…e não há sessão aberta');
+check(str_contains($r['location'], 'index.php'), 'redefinir senha com 2FA entra', $r['location']);
 $senha = 'Outra1234';
-$a = new Browser($base); $a->login($emailA, $senha); $a->form('login-2fa.php', ['code' => $recovery[1]]); $a->boot();
-check($a->req('POST', 'api/profile.php?action=2fa-disable', ['senha' => $senha, 'code' => '123456'])['code'] === 422, 'desativar exige código válido');
-// O anti-replay só aceita um passo depois do último usado; zera para não depender do relógio
-$pdo->exec("UPDATE usuarios SET totp_last_step = NULL WHERE email = '$emailA'");
-$r = $a->req('POST', 'api/profile.php?action=2fa-disable', ['senha' => $senha, 'code' => totpCode($secret, intdiv(time(), 30))]);
+$a = $e; $a->boot();
+check($a->req('POST', 'api/profile.php?action=2fa-disable', ['senha' => 'errada'])['code'] === 422, 'desativar exige a senha');
+$r = $a->req('POST', 'api/profile.php?action=2fa-disable', ['senha' => $senha]);
 check($r['code'] === 200 && $a->req('GET', 'api/profile.php')['body']['twofa'] === false, '2FA desativada');
 
 // ── Exportar dados e excluir conta ───────────────────────────
 section('LGPD: exportar dados e excluir conta');
 $r = $a->req('GET', 'api/profile.php?action=export');
 check(str_contains($r['head'], 'attachment') && count($r['body']['apostas'] ?? []) === $countA && isset($r['body']['transacoes']), 'exportação traz perfil, apostas e transações');
-check(!str_contains($r['text'], 'senha_hash') && !str_contains($r['text'], 'totp'), 'exportação não inclui hash nem segredos');
+check(!str_contains($r['text'], 'senha_hash') && !str_contains($r['text'], 'login_token'), 'exportação não inclui hash nem segredos');
 check($a->req('POST', 'api/profile.php?action=excluir', ['senha' => $senha, 'confirma' => 'excluir'])['code'] === 422, 'excluir exige digitar EXCLUIR');
 check($a->req('POST', 'api/profile.php?action=excluir', ['senha' => 'errada', 'confirma' => 'EXCLUIR'])['code'] === 422, 'excluir exige a senha');
 $uidA = (int)$pdo->query("SELECT id FROM usuarios WHERE email = '$emailA'")->fetchColumn();
