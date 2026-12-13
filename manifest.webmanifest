@@ -11,8 +11,8 @@
   "background_color": "#0f0e0c",
   "theme_color": "#0f0e0c",
   "icons": [
-    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "https://cdn.jsdelivr.net/gh/mhlopes/bet_tracker@main/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "https://betracker.gt.tc/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://betracker.gt.tc/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://betracker.gt.tc/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
