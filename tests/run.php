@@ -338,7 +338,9 @@ foreach (['storage/mail.log', 'storage/test-mode', 'config/env.php', 'tests/run.
     check(in_array($code, [403, 404], true), "$p bloqueado na web ($code)");
 }
 $h = $anon->req('GET', 'login.php')['head'];
-check(str_contains($h, "script-src 'self';") && !str_contains($h, 'jsdelivr'), 'CSP só permite scripts do próprio site');
+preg_match("/script-src ([^;]*);/", $h, $m);
+check(trim($m[1] ?? '') === "'self'", 'CSP só permite scripts do próprio site', $m[1] ?? 'sem script-src');
+check(str_contains($h, "manifest-src 'self' https://cdn.jsdelivr.net;"), 'CSP libera o manifesto do app pelo jsDelivr');
 
 echo "\n" . ($fail ? "\033[31m$fail falha(s)\033[0m, " : "\033[32mtudo certo\033[0m: ") . "$pass ok\n";
 exit($fail ? 1 : 0);
